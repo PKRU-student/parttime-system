@@ -187,6 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     recent.forEach(app => {
+      const job = window.dataStore.getJobById(app.jobId);
+      const locText = (job && job.location) ? job.location : (app.company || '');
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition';
       tr.innerHTML = `
@@ -199,7 +201,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <div>${app.faculty || '-'}</div>
           <div class="text-[10px] text-slate-400">${app.year || ''}</div>
         </td>
-        <td class="px-6 py-4 truncate max-w-xs font-medium text-slate-800">${app.jobTitle}</td>
+        <td class="px-6 py-4 max-w-xs">
+          <div class="font-medium text-slate-800 truncate">${app.jobTitle}</div>
+          ${locText ? `<div class="text-[11px] text-orange-600 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${locText}</div>` : ''}
+        </td>
         <td class="px-6 py-4">
           <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${window.dataStore.getStatusBadgeClass(app.status)}">
             ${window.dataStore.getStatusLabel(app.status)}
@@ -246,6 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
     filtered.forEach(job => {
       const occupancy = window.dataStore.getJobOccupancy(job.id);
       const isOpen = job.status === 'open';
+      const jobApps = window.dataStore.getApplications().filter(a => a.jobId === job.id);
+      const pendingCount = jobApps.filter(a => a.status === 'pending').length;
 
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition';
@@ -284,7 +291,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ${isOpen ? 'เปิดรับ' : 'ปิดรับ'}
           </button>
         </td>
-        <td class="px-6 py-4 text-right space-x-1">
+        <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
+          <button data-job-id="${job.id}" class="btn-job-applicants px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${pendingCount > 0 ? 'bg-orange-600 hover:bg-orange-700 text-white shadow-sm' : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'}" title="ดูรายชื่อผู้สมัครและอนุมัติ">
+            <i class="fa-solid fa-users mr-1"></i>ผู้สมัคร (${jobApps.length})${pendingCount > 0 ? ` • รอ ${pendingCount}` : ''}
+          </button>
           <button data-job-id="${job.id}" class="btn-edit-job p-2 text-orange-600 hover:bg-orange-50 rounded-lg transition" title="แก้ไข">
             <i class="fa-solid fa-pen-to-square"></i>
           </button>
@@ -293,6 +303,10 @@ document.addEventListener('DOMContentLoaded', () => {
           </button>
         </td>
       `;
+
+      tr.querySelector('.btn-job-applicants').addEventListener('click', () => {
+        openJobApplicantsModal(job.id);
+      });
 
       tr.querySelector('.btn-toggle-job-full').addEventListener('click', () => {
         window.dataStore.toggleJobForceFull(job.id);
@@ -316,6 +330,82 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       adminJobsTableBody.appendChild(tr);
+    });
+  }
+
+  // Per-Location / Per-Job Applicant Approval Modal
+  function openJobApplicantsModal(jobId) {
+    const job = window.dataStore.getJobById(jobId);
+    if (!job) return;
+
+    const jobApps = window.dataStore.getApplications().filter(a => a.jobId === jobId);
+    const occupancy = window.dataStore.getJobOccupancy(jobId);
+    const locationLabel = job.location || job.company || '-';
+
+    const listHtml = jobApps.length === 0
+      ? `<div class="py-8 text-center text-slate-400 text-sm">ยังไม่มีนักศึกษาสมัครในสถานที่นี้</div>`
+      : jobApps.map(app => {
+          const statusCls = window.dataStore.getStatusBadgeClass(app.status);
+          const statusTxt = window.dataStore.getStatusLabel(app.status);
+          return `
+            <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 text-left space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-900 text-sm">${app.applicantName} <span class="text-slate-400 font-normal">(${app.nickname || '-'})</span></div>
+                  <div class="text-[11px] text-orange-700 font-mono font-semibold">รหัส: ${app.studentId || '-'} | ${app.faculty || '-'} (${app.year || '-'})</div>
+                  <div class="text-[11px] text-slate-500">โทร: ${app.phone || '-'} ${app.lineId ? '| LINE: ' + app.lineId : ''}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${statusCls}">${statusTxt}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/70">
+                ${app.status !== 'accepted' ? `
+                  <button type="button" data-action="accept" data-app-id="${app.id}" class="btn-quick-decide px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                    ✅ อนุมัติเข้าทำงาน
+                  </button>
+                ` : ''}
+                ${app.status !== 'rejected' ? `
+                  <button type="button" data-action="reject" data-app-id="${app.id}" class="btn-quick-decide px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+                    ❌ ไม่ผ่าน
+                  </button>
+                ` : ''}
+                <button type="button" data-action="detail" data-app-id="${app.id}" class="btn-quick-decide px-3 py-1 rounded-lg bg-white hover:bg-orange-50 text-orange-700 border border-slate-200 text-xs font-medium ml-auto transition">
+                  ⚙️ ตรวจสอบละเอียด
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    Swal.fire({
+      title: `<div class="text-base sm:text-lg font-bold text-slate-900">${job.title}</div><div class="text-xs font-medium text-orange-600 mt-1"><i class="fa-solid fa-location-dot mr-1"></i>สถานที่: ${locationLabel} (อนุมัติแล้ว ${occupancy.acceptedCount}/${occupancy.vacancies} คน)</div>`,
+      html: `<div class="space-y-2.5 max-h-96 overflow-y-auto pr-1 mt-2">${listHtml}</div>`,
+      width: 640,
+      showConfirmButton: true,
+      confirmButtonText: 'ปิดหน้าต่าง',
+      confirmButtonColor: '#ea580c',
+      didOpen: (popup) => {
+        popup.querySelectorAll('.btn-quick-decide').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-action');
+            const appId = btn.getAttribute('data-app-id');
+            if (action === 'accept') {
+              window.dataStore.updateApplication(appId, {
+                status: 'accepted',
+                reportingInfo: `รายงานตัวที่ ${locationLabel}`
+              });
+              refreshDashboardData();
+              openJobApplicantsModal(jobId);
+            } else if (action === 'reject') {
+              window.dataStore.updateApplication(appId, { status: 'rejected' });
+              refreshDashboardData();
+              openJobApplicantsModal(jobId);
+            } else if (action === 'detail') {
+              Swal.close();
+              openApplicationReviewModal(appId);
+            }
+          });
+        });
+      }
     });
   }
 
@@ -634,7 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
     jobs.forEach(j => {
       const opt = document.createElement('option');
       opt.value = j.id;
-      opt.textContent = j.title;
+      opt.textContent = j.location ? `${j.title} — ${j.location}` : j.title;
       adminAppsFilterJob.appendChild(opt);
     });
     adminAppsFilterJob.value = currentVal;
@@ -668,6 +758,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     filtered.forEach(app => {
+      const job = window.dataStore.getJobById(app.jobId);
+      const locText = (job && job.location) ? job.location : (app.company || '');
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition';
       tr.innerHTML = `
@@ -685,6 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </td>
         <td class="px-6 py-4">
           <div class="font-semibold text-slate-800 line-clamp-1">${app.jobTitle}</div>
+          ${locText ? `<div class="text-[11px] text-orange-600 line-clamp-1"><i class="fa-solid fa-location-dot mr-1"></i>${locText}</div>` : ''}
         </td>
         <td class="px-6 py-4 text-[11px] text-slate-600">
           ${app.appliedAt ? new Date(app.appliedAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
