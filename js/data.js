@@ -1,0 +1,792 @@
+/**
+ * University Part-time Job System - Data Management Layer (Hybrid Cloud & Local)
+ * รองรับทั้ง Google Firebase Firestore (Real-time Cloud Database) และ LocalStorage Fallback
+ */
+
+const STORAGE_KEYS = {
+  JOBS: 'pt_uni_jobs_v3',
+  APPLICATIONS: 'pt_uni_applications_v3',
+  ADMIN_AUTH: 'pt_uni_admin_auth_v3'
+};
+
+// ตำแหน่งงานพาร์ทไทม์ตัวอย่างภายในมหาวิทยาลัย
+const DEFAULT_JOBS = [
+  {
+    id: 'job-101',
+    title: 'ผู้ช่วยบรรณารักษ์ & บริการยืม-คืนหนังสือ (ห้องสมุดกลาง)',
+    category: 'ห้องสมุดและศูนย์การเรียนรู้',
+    company: 'สำนักหอสมุดกลาง มหาวิทยาลัย',
+    location: 'อาคารหอสมุดกลาง ชั้น 2',
+    jobNature: 'จัดเรียงหนังสือเข้าชั้นตามหมวดหมู่ ตรวจสอบหนังสือคืน ให้บริการยืม-คืนหนังสือหน้าเคาน์เตอร์ และดูแลความเงียบเรียบร้อยในโซนอ่านหนังสือ',
+    workEnvironment: 'ทำงานในห้องแอร์ บรรยากาศเงียบสงบ มีการเดินตรวจชั้นหนังสือเป็นระยะ',
+    dressCode: 'ชุดนิสิต/นักศึกษาถูกระเบียบ หรือชุดไปรเวทสุภาพ (สวมเอี๊ยมเจ้าหน้าที่ห้องสมุดที่เตรียมไว้ให้)',
+    wageType: 'hour',
+    wageAmount: 60,
+    wageText: '60 บาท / ชั่วโมง (เบิกตามงบมหาวิทยาลัย)',
+    workType: 'onsite',
+    scheduleType: 'flexible',
+    workHours: 'เลือกลงกะตามตารางเรียน: กะบ่าย (12:00-16:00) หรือ กะเย็น (16:00-20:00)',
+    vacancies: 4,
+    forceFull: false,
+    workDates: ['2026-10-10', '2026-10-11', '2026-10-17', '2026-10-18', '2026-10-24', '2026-10-25'],
+    urgent: true,
+    status: 'open',
+    description: 'เปิดรับนิสิต/นักศึกษาทุกคณะและทุกชั้นปี ช่วยงานจัดระเบียบหนังสือและดูแลผู้เข้าใช้บริการห้องสมุด สามารถจัดตารางให้สอดคล้องกับวิชาเรียนได้',
+    requirements: [
+      'เป็นนิสิต/นักศึกษาปัจจุบันของมหาวิทยาลัย (ระดับ ป.ตรี ทุกชั้นปี)',
+      'มีความละเอียดรอบคอบ สามารถจัดเรียงตามระบบทศนิยมดิวอี้ได้ (มีการอบรมให้ก่อนเริ่มงาน)',
+      'ตรงต่อเวลา มีความรับผิดชอบ และมีใจรักงานบริการ'
+    ],
+    benefits: [
+      'สามารถอ่านหนังสือและใช้ห้องค้นคว้าได้สะดวก',
+      'ได้รับใบรับรองการปฏิบัติงานกิจกรรมมหาวิทยาลัย (กยศ. / ชั่วโมงจิตอาสา)',
+      'จัดตารางงานสอดคล้องกับตารางเรียน'
+    ],
+    contactInfo: 'โทร. 02-123-4567 ต่อ 801 (พี่นก หอสมุดกลาง) หรือ Line: @unilib_staff',
+    createdAt: '2026-10-01T10:00:00.000Z'
+  },
+  {
+    id: 'job-102',
+    title: 'ผู้ช่วยดูแลห้องปฏิบัติการคอมพิวเตอร์ (Lab Proctor)',
+    category: 'เทคโนโลยีและคอมพิวเตอร์',
+    company: 'สำนักบริการคอมพิวเตอร์และไอที',
+    location: 'อาคารศูนย์ไอที ชั้น 3 ห้อง Lab 301-304',
+    jobNature: 'เปิด-ปิดห้องปฏิบัติการคอมพิวเตอร์ ตรวจเช็คอุปกรณ์เมาส์/คีย์บอร์ด ช่วยเหลือนักศึกษาและอาจารย์ในการเชื่อมต่อ Wi-Fi และระบบโปรเจกเตอร์',
+    workEnvironment: 'ห้องปฏิบัติการคอมพิวเตอร์ปรับอากาศ บรรยากาศเงียบ มีโต๊ะปฏิบัติการประจำ',
+    dressCode: 'ชุดนักศึกษาหรือชุดสุภาพ',
+    wageType: 'hour',
+    wageAmount: 65,
+    wageText: '65 บาท / ชั่วโมง',
+    workType: 'onsite',
+    scheduleType: 'flexible',
+    workHours: 'เลือกลงได้ตามช่วงเวลาว่าง: ช่วงเช้า (08:30-12:30) หรือ ช่วงบ่าย (12:30-16:30)',
+    vacancies: 3,
+    forceFull: false,
+    workDates: ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16'],
+    urgent: false,
+    status: 'open',
+    description: 'ดูแลความเรียบร้อยและแก้ปัญหาการใช้งานคอมพิวเตอร์เบื้องต้นในห้องเรียนรวม เหมาะสำหรับนักศึกษาที่มีเวลาว่างระหว่างคาบเรียน',
+    requirements: [
+      'นักศึกษาชั้นปีที่ 1 - 4 (ไม่จำกัดคณะ หากมีความรู้คอมพิวเตอร์เบื้องต้นจะดีมาก)',
+      'ใช้งานคอมพิวเตอร์ Windows และแก้ปัญหาเบื้องต้นได้',
+      'ตรงต่อเวลาและไม่ทิ้งห้องปฏิบัติการระหว่างกะ'
+    ],
+    benefits: [
+      'ใช้คอมพิวเตอร์และทำงานส่วนตัวได้ในช่วงที่ไม่มีคาบเรียน',
+      'เก็บชั่วโมงกิจกรรมเสริมทักษะดิจิทัล'
+    ],
+    contactInfo: 'โทร. 02-123-4568 (พี่ยศ ศูนย์คอมพ์)',
+    createdAt: '2026-10-02T11:30:00.000Z'
+  },
+  {
+    id: 'job-103',
+    title: 'สตาฟกิจกรรมงาน Open House & นิทรรศการวิชาการมหาวิทยาลัย',
+    category: 'กิจกรรมและอีเวนต์มหาวิทยาลัย',
+    company: 'กองกิจการนิสิตนักศึกษา',
+    location: 'อาคารหอประชุมใหญ่ และลานอเนกประสงค์กลาง',
+    jobNature: 'ลงทะเบียนผู้เข้าร่วมงาน แจกของที่ระลึกและสูจิบัตร แนะนำเส้นทางอาคารแก่คณะครูและนักเรียนมัธยม ประสานงานตามซุ้มกิจกรรม',
+    workEnvironment: 'ทั้งในร่มและกลางแจ้ง คนร่วมงานจำนวนมาก บรรยากาศคึกคัก ต้องเดินและพูดคุยต้อนรับ',
+    dressCode: 'เสื้อยืดสตาฟงาน Open House (แจกฟรี) กางเกงยีนส์ขายาว รองเท้าผ้าใบ',
+    wageType: 'day',
+    wageAmount: 500,
+    wageText: '500 บาท / วัน (รวม 1,000 บาท 2 วันเต็ม)',
+    workType: 'onsite',
+    scheduleType: 'weekend',
+    workHours: 'เสาร์-อาทิตย์ เวลา 08:00 - 17:00 น. (พัก 1 ชม.)',
+    vacancies: 2,
+    forceFull: true,
+    workDates: ['2026-10-17', '2026-10-18'],
+    urgent: true,
+    status: 'open',
+    description: 'งานกิจกรรมใหญ่ประจำปีของมหาวิทยาลัย ต้องการสตาฟพลังบวกช่วยดูแลต้อนรับผู้เข้าชมงานนับหมื่นคน',
+    requirements: [
+      'นักศึกษาปัจจุบันทุกชั้นปี บุคลิกภาพยิ้มแย้ม แจ่มใส มีมนุษยสัมพันธ์ดี',
+      'พร้อมทำงานเต็มวันทั้งวันเสาร์และอาทิตย์'
+    ],
+    benefits: [
+      'อาหารกลางวัน เครื่องดื่ม และอาหารว่างฟรีตลอด 2 วัน',
+      'เสื้อยืดรุ่นพิเศษ Staff Open House 2026',
+      'ใบประกาศเกียรติคุณการช่วยงานมหาวิทยาลัย'
+    ],
+    contactInfo: 'Line: @uni_openhouse2026',
+    createdAt: '2026-10-04T09:15:00.000Z'
+  },
+  {
+    id: 'job-104',
+    title: 'ผู้ช่วยงานธุรการและประสานงานเอกสาร คณะวิศวกรรมศาสตร์',
+    category: 'งานธุรการและสำนักงานคณะ',
+    company: 'สำนักงานคณบดี คณะวิศวกรรมศาสตร์',
+    location: 'อาคารเรียนรวมวิศวกรรมศาสตร์ ชั้น 1 ห้องสำนักงานเลขานุการ',
+    jobNature: 'ช่วยจัดเรียงเอกสารคำร้องของนักศึกษา เดินเอกสารหนังสือราชการระหว่างภาควิชา สแกนเอกสารเข้าระบบ e-Document และต้อนรับผู้มาติดต่อ',
+    workEnvironment: 'สำนักงานคณะติดเครื่องปรับอากาศ ทำงานร่วมกับเจ้าหน้าที่ธุรการคณะ',
+    dressCode: 'ชุดนักศึกษาเรียบร้อย',
+    wageType: 'hour',
+    wageAmount: 60,
+    wageText: '60 บาท / ชั่วโมง',
+    workType: 'onsite',
+    scheduleType: 'weekday',
+    workHours: 'เลือกลงวันจันทร์ - ศุกร์ วันละ 2 - 4 ชั่วโมง ตามเวลาว่าง',
+    vacancies: 2,
+    forceFull: false,
+    workDates: ['2026-10-12', '2026-10-14', '2026-10-16', '2026-10-19', '2026-10-21'],
+    urgent: false,
+    status: 'open',
+    description: 'เปิดรับนักศึกษาช่วยงานธุรการสำนักงานคณะ ไม่จำกัดคณะที่สังกัด งานไม่หนักสามารถอ่านหนังสือหรือทำการบ้านได้หากงานเสร็จเรียบร้อย',
+    requirements: [
+      'นักศึกษาชั้นปีที่ 1 - 4 ละเอียดรอบคอบ ซื่อสัตย์ ไว้วางใจได้',
+      'มีความรู้โปรแกรม Word, Excel และ Google Docs เบื้องต้น'
+    ],
+    benefits: [
+      'เบิกจ่ายเงินค่าตอบแทนตรงเวลารายปักษ์',
+      'เก็บชั่วโมงจิตอาสาหรือ กยศ.'
+    ],
+    contactInfo: 'โทร. 02-123-7788 (พี่เมย์ สำนักงานคณบดี)',
+    createdAt: '2026-10-05T14:20:00.000Z'
+  },
+  {
+    id: 'job-105',
+    title: 'ครีเอเตอร์ถ่ายภาพ & ตัดต่อคลิปสั้น ประชาสัมพันธ์มหาวิทยาลัย',
+    category: 'สื่อและประชาสัมพันธ์',
+    company: 'ฝ่ายสื่อสารองค์กร มหาวิทยาลัย',
+    location: 'อาคารสำนักงานอธิการบดี ชั้น 2 (และทำงานออนไลน์)',
+    jobNature: 'ถ่ายภาพกิจกรรมภายในแคมปัส ตัดต่อวิดีโอสั้นรีวิวชีวิตในรั้วมหาวิทยาลัยลง TikTok และ Reels มหาวิทยาลัย (สัปดาห์ละ 2-3 คลิป)',
+    workEnvironment: 'ทำงานยืดหยุ่นสูง ออกกองถ่ายในมหาวิทยาลัย และตัดต่อจากที่พักได้',
+    dressCode: 'แต่งกายสุภาพตามความสะดวก',
+    wageType: 'piece',
+    wageAmount: 400,
+    wageText: '400 บาท / คลิป (ส่งงานเป็นรอบสัปดาห์)',
+    workType: 'hybrid',
+    scheduleType: 'flexible',
+    workHours: 'ยืดหยุ่น ไม่จำกัดเวลา ส่งงานตรงเวลา',
+    vacancies: 2,
+    forceFull: false,
+    workDates: ['2026-10-10', '2026-10-15', '2026-10-20', '2026-10-25'],
+    urgent: false,
+    status: 'open',
+    description: 'เปิดรับนักศึกษาที่มีใจรักการทำสื่อ คอนเทนต์ ครีเอทีฟ มาร่วมเล่าเรื่องราวกิจกรรมในมหาวิทยาลัย',
+    requirements: [
+      'ใช้แอป CapCut หรือโปรแกรมตัดต่อ Premiere Pro / Final Cut ได้คล่อง',
+      'มีความคิดสร้างสรรค์และเข้าใจเทรนด์โซเชียลมีเดียของวัยรุ่น'
+    ],
+    benefits: [
+      'มีอุปกรณ์และกล้องของมหาวิทยาลัยให้ยืมใช้งาน',
+      'ผลงานเผยแพร่ในช่องทาง Official ของมหาวิทยาลัย ใช้เป็น Portfolio ได้'
+    ],
+    contactInfo: 'Email: pr.media@university.ac.th',
+    createdAt: '2026-10-06T16:00:00.000Z'
+  },
+  {
+    id: 'job-106',
+    title: 'ผู้ช่วยงานร้านค้าสหกรณ์ & ศูนย์หนังสือมหาวิทยาลัย',
+    category: 'ร้านค้าและบริการ',
+    company: 'สหกรณ์ร้านค้าและศูนย์หนังสือนิสิต',
+    location: 'อาคารกิจกรรมนักศึกษา ชั้น 1',
+    jobNature: 'คิดเงินหน้าร้านผ่านระบบ POS จัดเรียงเครื่องเขียน ชุดนักศึกษา และอุปกรณ์การเรียนลงชั้นวาง ตรวจนับสต็อก',
+    workEnvironment: 'ร้านค้าติดแอร์ สภาพแวดล้อมเป็นกันเอง มีเพื่อนนักศึกษาและอาจารย์แวะเวียนมาใช้บริการตลอดวัน',
+    dressCode: 'ชุดนักศึกษา หรือเสื้อโปโลสุภาพ',
+    wageType: 'hour',
+    wageAmount: 60,
+    wageText: '60 บาท / ชั่วโมง',
+    workType: 'onsite',
+    scheduleType: 'flexible',
+    workHours: 'กะเช้า (08:30-12:30) หรือ กะบ่าย (12:30-16:30) วันจันทร์-ศุกร์',
+    vacancies: 3,
+    forceFull: false,
+    workDates: ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16'],
+    urgent: true,
+    status: 'open',
+    description: 'ช่วยงานหน้าร้านสหกรณ์ช่วงเปิดเทอม งานสนุก ได้เจอเพื่อนๆ ต่างคณะ',
+    requirements: [
+      'นักศึกษาปัจจุบันทุกชั้นปี คิดเงินรอบคอบ ซื่อสัตย์สุจริต',
+      'มีอัธยาศัยดี ยิ้มแย้มแจ่มใส'
+    ],
+    benefits: [
+      'ส่วนลดค่าเครื่องเขียนและอุปกรณ์การเรียน 15%',
+      'น้ำดื่มและขนมทานเล่นระหว่างกะ'
+    ],
+    contactInfo: 'โทร. 02-123-9999 (พี่ต้อย สหกรณ์)',
+    createdAt: '2026-10-07T12:00:00.000Z'
+  }
+];
+
+const DEFAULT_APPLICATIONS = [
+  {
+    id: 'app-501',
+    trackingCode: 'UNI-6801',
+    jobId: 'job-101',
+    jobTitle: 'ผู้ช่วยบรรณารักษ์ & บริการยืม-คืนหนังสือ (ห้องสมุดกลาง)',
+    applicantName: 'นายพงศธร รัตนเวช',
+    nickname: 'พงศ์',
+    studentId: '66010145',
+    faculty: 'คณะมนุษยศาสตร์',
+    department: 'สาขาวิชาสารสนเทศศาสตร์',
+    year: 'ปี 3',
+    phone: '0812345678',
+    email: 'pongsathorn.r@student.ac.th',
+    lineId: 'pong_lib',
+    age: 21,
+    gender: 'ชาย',
+    availableDays: ['เสาร์', 'อาทิตย์'],
+    availableShifts: ['กะบ่าย (12:00-16:00)', 'กะเย็น (16:00-20:00)'],
+    experience: 'เคยเป็นนักเรียนช่วยงานห้องสมุดโรงเรียนมัธยม มีความรู้เรื่องการจัดหมวดหมู่หนังสือครับ',
+    status: 'accepted',
+    reportingInfo: 'เริ่มปฏิบัติงานวันเสาร์ที่ 10 ต.ค. เวลา 12:00 น. รายงานตัวที่เคาน์เตอร์ชั้น 2 หอสมุดกลาง',
+    adminNotes: 'คุณสมบัติตรงตามที่ต้องการ สาขาตรงสาย อนุมัติรับเข้าทำงานทันที',
+    createdAt: '2026-10-06T11:20:00.000Z'
+  },
+  {
+    id: 'app-502',
+    trackingCode: 'UNI-6802',
+    jobId: 'job-103',
+    jobTitle: 'สตาฟกิจกรรมงาน Open House & นิทรรศการวิชาการมหาวิทยาลัย',
+    applicantName: 'นางสาวกานต์พิชชา วงศ์สว่าง',
+    nickname: 'มายด์',
+    studentId: '67020890',
+    faculty: 'คณะวิทยาการจัดการ',
+    department: 'สาขาการตลาด',
+    year: 'ปี 2',
+    phone: '0898765432',
+    email: 'karnpicha.m@student.ac.th',
+    lineId: 'mind_karn',
+    age: 20,
+    gender: 'หญิง',
+    availableDays: ['เสาร์', 'อาทิตย์'],
+    availableShifts: ['เต็มวัน (8 ชม.)'],
+    experience: 'เคยเป็นลีดคณะ และช่วยงานฝ่ายต้อนรับกิจกรรมรับน้องของมหาวิทยาลัยค่ะ',
+    status: 'accepted',
+    reportingInfo: 'นัดรับเสื้อสตาฟและบรีฟงานวันศุกร์ที่ 16 ต.ค. เวลา 16:30 น. ณ หอประชุมใหญ่',
+    adminNotes: 'อนุมัติเข้าร่วมทีมสตาฟฝ่ายต้อนรับและลงทะเบียน',
+    createdAt: '2026-10-05T13:45:00.000Z'
+  },
+  {
+    id: 'app-503',
+    trackingCode: 'UNI-6803',
+    jobId: 'job-102',
+    jobTitle: 'ผู้ช่วยดูแลห้องปฏิบัติการคอมพิวเตอร์ (Lab Proctor)',
+    applicantName: 'นายณัฐดนัย สมประสงค์',
+    nickname: 'นัท',
+    studentId: '68030112',
+    faculty: 'คณะวิศวกรรมศาสตร์',
+    department: 'วิศวกรรมคอมพิวเตอร์',
+    year: 'ปี 1',
+    phone: '0865551234',
+    email: 'natdanai.s@student.ac.th',
+    lineId: 'nat_engineer',
+    age: 19,
+    gender: 'ชาย',
+    availableDays: ['จันทร์', 'พุธ', 'ศุกร์'],
+    availableShifts: ['กะเช้า (08:30-12:30)'],
+    experience: 'สามารถแก้ปัญหาคอมพิวเตอร์และลงโปรแกรมได้ครับ สนใจทำงานระหว่างคาบเรียน',
+    status: 'pending',
+    reportingInfo: '',
+    adminNotes: 'อยู่ระหว่างตรวจสอบตารางเรียนเทียบกับคาบว่างห้องแล็บ',
+    createdAt: '2026-10-07T16:10:00.000Z'
+  }
+];
+
+class DataStore {
+  constructor() {
+    this.changeListeners = [];
+    this.init();
+  }
+
+  init() {
+    if (!localStorage.getItem(STORAGE_KEYS.JOBS)) {
+      localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(DEFAULT_JOBS));
+    }
+    if (!localStorage.getItem(STORAGE_KEYS.APPLICATIONS)) {
+      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(DEFAULT_APPLICATIONS));
+    }
+    if (!localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH)) {
+      const defaultAdmin = {
+        username: 'admin',
+        password: '1223',
+        name: 'ฝ่ายกิจการนิสิต / ผู้ดูแลระบบ',
+        isLoggedIn: false
+      };
+      localStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, JSON.stringify(defaultAdmin));
+    } else {
+      try {
+        const existingAuth = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH));
+        if (existingAuth && existingAuth.password === 'admin123') {
+          existingAuth.password = '1223';
+          localStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, JSON.stringify(existingAuth));
+        }
+      } catch (e) {}
+    }
+
+    // ถ้าเชื่อมต่อ Firebase อยู่แล้ว ให้ดึงข้อมูลและตั้งตัวดักฟัง Real-time
+    if (this.isCloudMode()) {
+      this.initFirebaseListeners();
+    }
+  }
+
+  isCloudMode() {
+    return Boolean(window.isFirebaseConnected && window.firebaseDB);
+  }
+
+  // Real-time synchronization กับ Firebase Firestore
+  initFirebaseListeners() {
+    const db = window.firebaseDB;
+    if (!db) return;
+
+    // Listen to Jobs in Real-time
+    db.collection('jobs').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        const jobs = [];
+        snapshot.forEach(doc => {
+          jobs.push({ id: doc.id, ...doc.data() });
+        });
+        localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(jobs));
+        this.notifyChange('jobs');
+      }
+    }, (err) => {
+      console.warn("Firestore Jobs listener:", err);
+    });
+
+    // Listen to Applications in Real-time
+    db.collection('applications').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        const apps = [];
+        snapshot.forEach(doc => {
+          apps.push({ id: doc.id, ...doc.data() });
+        });
+        localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+        this.notifyChange('applications');
+      }
+    }, (err) => {
+      console.warn("Firestore Applications listener:", err);
+    });
+  }
+
+  addChangeListener(fn) {
+    if (typeof fn === 'function') {
+      this.changeListeners.push(fn);
+    }
+  }
+
+  notifyChange(type) {
+    this.changeListeners.forEach(fn => {
+      try { fn(type); } catch (e) { console.error(e); }
+    });
+  }
+
+  // อัปโหลดข้อมูลตัวอย่างขึ้น Firebase Cloud ทันทีด้วยคลิกเดียว
+  async syncDemoDataToFirebase() {
+    if (!this.isCloudMode()) {
+      return { success: false, message: 'ยังไม่ได้ระบุ Firebase Config ใน firebase-config.js' };
+    }
+    const db = window.firebaseDB;
+    try {
+      const jobs = this.getJobs();
+      for (const job of jobs) {
+        await db.collection('jobs').doc(job.id).set(job);
+      }
+      const apps = this.getApplications();
+      for (const app of apps) {
+        await db.collection('applications').doc(app.id).set(app);
+      }
+      return { success: true, count: jobs.length };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  }
+
+  // Jobs CRUD
+  getJobs() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.JOBS);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  getJobById(id) {
+    const jobs = this.getJobs();
+    return jobs.find(j => j.id === id) || null;
+  }
+
+  saveJobs(jobs) {
+    localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(jobs));
+    this.notifyChange('jobs');
+  }
+
+  async addJob(jobData) {
+    const jobs = this.getJobs();
+    const newId = 'job-' + Date.now();
+    const newJob = {
+      id: newId,
+      createdAt: new Date().toISOString(),
+      status: 'open',
+      urgent: false,
+      forceFull: false,
+      workDates: [],
+      jobNature: '',
+      workEnvironment: '',
+      dressCode: '',
+      vacancies: 1,
+      ...jobData
+    };
+    jobs.unshift(newJob);
+    this.saveJobs(jobs);
+
+    // Sync to Cloud
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('jobs').doc(newId).set(newJob);
+      } catch (e) {
+        console.error("Firestore addJob error:", e);
+      }
+    }
+
+    return newJob;
+  }
+
+  async updateJob(id, updatedFields) {
+    const jobs = this.getJobs();
+    const index = jobs.findIndex(j => j.id === id);
+    if (index !== -1) {
+      jobs[index] = { ...jobs[index], ...updatedFields, updatedAt: new Date().toISOString() };
+      this.saveJobs(jobs);
+
+      // Sync to Cloud
+      if (this.isCloudMode()) {
+        try {
+          await window.firebaseDB.collection('jobs').doc(id).set(jobs[index], { merge: true });
+        } catch (e) {
+          console.error("Firestore updateJob error:", e);
+        }
+      }
+
+      return jobs[index];
+    }
+    return null;
+  }
+
+  async deleteJob(id) {
+    const jobs = this.getJobs();
+    const filtered = jobs.filter(j => j.id !== id);
+    this.saveJobs(filtered);
+
+    // Sync to Cloud
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('jobs').doc(id).delete();
+      } catch (e) {
+        console.error("Firestore deleteJob error:", e);
+      }
+    }
+
+    return true;
+  }
+
+  async toggleJobStatus(id) {
+    const jobs = this.getJobs();
+    const job = jobs.find(j => j.id === id);
+    if (job) {
+      job.status = job.status === 'open' ? 'closed' : 'open';
+      this.saveJobs(jobs);
+      if (this.isCloudMode()) {
+        window.firebaseDB.collection('jobs').doc(id).update({ status: job.status }).catch(() => {});
+      }
+      return job.status;
+    }
+    return null;
+  }
+
+  async toggleJobForceFull(id) {
+    const jobs = this.getJobs();
+    const job = jobs.find(j => j.id === id);
+    if (job) {
+      job.forceFull = !job.forceFull;
+      this.saveJobs(jobs);
+      if (this.isCloudMode()) {
+        window.firebaseDB.collection('jobs').doc(id).update({ forceFull: job.forceFull }).catch(() => {});
+      }
+      return job.forceFull;
+    }
+    return false;
+  }
+
+  getJobOccupancy(jobId) {
+    const job = this.getJobById(jobId);
+    if (!job) return { isFull: false, remaining: 0, acceptedCount: 0, vacancies: 0 };
+
+    const apps = this.getApplications();
+    const acceptedCount = apps.filter(a => a.jobId === jobId && a.status === 'accepted').length;
+    const vacancies = parseInt(job.vacancies) || 1;
+
+    const isFull = Boolean(job.forceFull) || (acceptedCount >= vacancies);
+    const remaining = Math.max(0, vacancies - acceptedCount);
+
+    return {
+      isFull,
+      remaining: isFull ? 0 : remaining,
+      acceptedCount,
+      vacancies
+    };
+  }
+
+  getJobsByDate(dateStr) {
+    const jobs = this.getJobs().filter(j => j.status === 'open');
+    return jobs.filter(job => {
+      if (Array.isArray(job.workDates) && job.workDates.includes(dateStr)) {
+        return true;
+      }
+      return false;
+    });
+  }
+
+  // Applications CRUD
+  getApplications() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.APPLICATIONS);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  getApplicationById(id) {
+    const apps = this.getApplications();
+    return apps.find(a => a.id === id || a.trackingCode === id) || null;
+  }
+
+  findApplicationByTrackingOrStudentId(query) {
+    if (!query) return null;
+    const cleanQuery = query.trim().toUpperCase();
+    const apps = this.getApplications();
+    return apps.filter(a => 
+      a.trackingCode.toUpperCase() === cleanQuery || 
+      (a.studentId && a.studentId.trim() === cleanQuery) ||
+      (a.phone && a.phone.replace(/[^0-9]/g, '') === cleanQuery.replace(/[^0-9]/g, ''))
+    );
+  }
+
+  saveApplications(apps) {
+    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+    this.notifyChange('applications');
+  }
+
+  async addApplication(appData) {
+    const apps = this.getApplications();
+    const newId = 'app-' + Date.now();
+    const randomCode = 'UNI-' + Math.floor(6800 + Math.random() * 2000);
+    const newApp = {
+      id: newId,
+      trackingCode: randomCode,
+      status: 'pending',
+      reportingInfo: '',
+      adminNotes: '',
+      createdAt: new Date().toISOString(),
+      ...appData
+    };
+    apps.unshift(newApp);
+    this.saveApplications(apps);
+
+    // Sync to Cloud
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('applications').doc(newId).set(newApp);
+      } catch (e) {
+        console.error("Firestore addApplication error:", e);
+      }
+    }
+
+    return newApp;
+  }
+
+  async updateApplication(id, updatedFields) {
+    const apps = this.getApplications();
+    const index = apps.findIndex(a => a.id === id || a.trackingCode === id);
+    if (index !== -1) {
+      apps[index] = { ...apps[index], ...updatedFields, updatedAt: new Date().toISOString() };
+      this.saveApplications(apps);
+
+      // Sync to Cloud
+      if (this.isCloudMode()) {
+        try {
+          await window.firebaseDB.collection('applications').doc(apps[index].id).set(apps[index], { merge: true });
+        } catch (e) {
+          console.error("Firestore updateApplication error:", e);
+        }
+      }
+
+      return apps[index];
+    }
+    return null;
+  }
+
+  async deleteApplication(id) {
+    const apps = this.getApplications();
+    const filtered = apps.filter(a => a.id !== id);
+    this.saveApplications(filtered);
+
+    // Sync to Cloud
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('applications').doc(id).delete();
+      } catch (e) {
+        console.error("Firestore deleteApplication error:", e);
+      }
+    }
+
+    return true;
+  }
+
+  // Admin Auth
+  getAdminAuth() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH);
+      return data ? JSON.parse(data) : { username: 'admin', password: '1223', isLoggedIn: false };
+    } catch (e) {
+      return { username: 'admin', password: '1223', isLoggedIn: false };
+    }
+  }
+
+  saveAdminAuth(auth) {
+    localStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, JSON.stringify(auth));
+  }
+
+  adminLogin(username, password) {
+    const auth = this.getAdminAuth();
+    if (auth.password === (password || '').trim()) {
+      auth.isLoggedIn = true;
+      auth.lastLogin = new Date().toISOString();
+      this.saveAdminAuth(auth);
+      return { success: true, user: auth };
+    }
+    return { success: false, message: 'รหัสผ่านไม่ถูกต้อง' };
+  }
+
+  adminLogout() {
+    const auth = this.getAdminAuth();
+    auth.isLoggedIn = false;
+    this.saveAdminAuth(auth);
+    return true;
+  }
+
+  isAdminLoggedIn() {
+    const auth = this.getAdminAuth();
+    return Boolean(auth && auth.isLoggedIn);
+  }
+
+  changeAdminPassword(newPassword, currentPassword) {
+    const auth = this.getAdminAuth();
+    if (auth.password !== currentPassword) {
+      return { success: false, message: 'รหัสผ่านเดิมไม่ถูกต้อง' };
+    }
+    auth.password = newPassword;
+    this.saveAdminAuth(auth);
+    return { success: true, message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว' };
+  }
+
+  resetToDefault() {
+    localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(DEFAULT_JOBS));
+    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(DEFAULT_APPLICATIONS));
+    const auth = this.getAdminAuth();
+    auth.username = 'admin';
+    auth.password = '1223';
+    this.saveAdminAuth(auth);
+    this.notifyChange('reset');
+    return true;
+  }
+
+  exportDataJSON() {
+    const data = {
+      jobs: this.getJobs(),
+      applications: this.getApplications(),
+      exportedAt: new Date().toISOString()
+    };
+    return JSON.stringify(data, null, 2);
+  }
+
+  importDataJSON(jsonStr) {
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (Array.isArray(parsed.jobs)) {
+        this.saveJobs(parsed.jobs);
+      }
+      if (Array.isArray(parsed.applications)) {
+        this.saveApplications(parsed.applications);
+      }
+      return { success: true };
+    } catch (err) {
+      return { success: false, message: 'ไฟล์ข้อมูล JSON ไม่ถูกต้อง: ' + err.message };
+    }
+  }
+
+  exportApplicationsCSV() {
+    const apps = this.getApplications();
+    const jobs = this.getJobs();
+    const jobMap = {};
+    jobs.forEach(j => { jobMap[j.id] = j.title; });
+
+    const headers = [
+      'รหัสติดตาม',
+      'ตำแหน่งงาน',
+      'รหัสนักศึกษา',
+      'ชื่อ-นามสกุล',
+      'ชื่อเล่น',
+      'คณะ',
+      'สาขาวิชา',
+      'ชั้นปี',
+      'เบอร์โทร',
+      'อีเมล',
+      'LINE ID',
+      'วันที่สะดวกทำงาน',
+      'กะที่สะดวก',
+      'สถานะการพิจารณา',
+      'วันที่ยื่นสมัคร',
+      'ข้อมูลการรายงานตัว/เริ่มงาน',
+      'หมายเหตุเจ้าหน้าที่'
+    ];
+
+    const rows = apps.map(a => [
+      `"${a.trackingCode}"`,
+      `"${a.jobTitle || jobMap[a.jobId] || ''}"`,
+      `"${a.studentId || ''}"`,
+      `"${a.applicantName || ''}"`,
+      `"${a.nickname || ''}"`,
+      `"${a.faculty || ''}"`,
+      `"${a.department || ''}"`,
+      `"${a.year || ''}"`,
+      `"${a.phone || ''}"`,
+      `"${a.email || ''}"`,
+      `"${a.lineId || ''}"`,
+      `"${(a.availableDays || []).join(', ')}"`,
+      `"${(a.availableShifts || []).join(', ')}"`,
+      `"${this.getStatusLabel(a.status)}"`,
+      `"${new Date(a.createdAt).toLocaleString('th-TH')}"`,
+      `"${(a.reportingInfo || '').replace(/"/g, '""')}"`,
+      `"${(a.adminNotes || '').replace(/"/g, '""')}"`
+    ]);
+
+    return '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+  }
+
+  getStatusLabel(status) {
+    const labels = {
+      pending: 'รอตรวจสอบคุณสมบัติ',
+      accepted: 'อนุมัติรับเข้าทำงาน',
+      rejected: 'ไม่ผ่านการพิจารณา'
+    };
+    return labels[status] || status;
+  }
+
+  getStatusBadgeClass(status) {
+    switch (status) {
+      case 'pending':
+        return 'bg-amber-100 text-amber-800 border border-amber-300';
+      case 'accepted':
+        return 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+      case 'rejected':
+        return 'bg-rose-100 text-rose-800 border border-rose-300';
+      default:
+        return 'bg-slate-100 text-slate-800 border border-slate-200';
+    }
+  }
+}
+
+window.dataStore = new DataStore();

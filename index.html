@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ศูนย์ประสานงานนักศึกษานอกเวลาเรียน | งานบริการและสวัสดิการนักศึกษา</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-orange-50/20 text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-orange-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <!-- Brand Logo -->
+        <a href="index.html" class="flex items-center gap-3 group">
+          <img src="images/logo.jpg" alt="โลโก้งานบริการและสวัสดิการนักศึกษา มหาวิทยาลัยราชภัฏภูเก็ต" class="w-11 h-11 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-orange-500 shadow-sm group-hover:scale-105 transition-transform bg-white">
+          <div>
+            <div class="font-bold text-lg sm:text-xl tracking-tight text-slate-900 flex items-center gap-2">
+              UniWork<span class="text-orange-600">PartTime</span>
+            </div>
+            <p class="text-xs text-slate-500 hidden sm:block">ศูนย์ประสานงานนักศึกษานอกเวลาเรียน</p>
+          </div>
+        </a>
+
+        <!-- Navigation Actions -->
+        <div class="flex items-center gap-2 sm:gap-4">
+          <button id="btn-open-tracking" class="px-3 sm:px-4 py-2 rounded-xl text-sm font-medium text-slate-700 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2">
+            <i class="fa-solid fa-id-card text-orange-500"></i>
+            <span>เช็คสถานะการสมัคร</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative bg-gradient-to-b from-orange-50/90 via-white to-white pt-8 pb-10 sm:pt-12 sm:pb-14 border-b border-orange-100">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center">
+      <div class="mb-4 flex justify-center">
+        <img src="images/logo.jpg" alt="งานบริการและสวัสดิการนักศึกษา มหาวิทยาลัยราชภัฏภูเก็ต" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg shadow-orange-500/15 bg-white">
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500">ศูนย์ประสานงานนักศึกษานอกเวลาเรียน</span>
+      </h1>
+
+      <!-- View Switcher -->
+      <div class="mt-6 inline-flex p-1 bg-orange-100/70 rounded-2xl shadow-inner border border-orange-200/60">
+        <button id="view-mode-list" class="px-5 py-2 rounded-xl text-sm font-bold bg-white text-orange-600 shadow-sm transition flex items-center gap-2">
+          <i class="fa-solid fa-list-ul"></i>
+          <span>ดูแบบรายการงาน (List View)</span>
+        </button>
+        <button id="view-mode-calendar" class="px-5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-orange-700 transition flex items-center gap-2">
+          <i class="fa-solid fa-calendar-days text-orange-500"></i>
+          <span>ดูแบบปฏิทินงาน (Calendar View)</span>
+        </button>
+      </div>
+
+      <!-- Search & Main Filter Card -->
+      <div id="filter-container" class="mt-6 bg-white p-4 sm:p-5 rounded-3xl shadow-xl shadow-orange-100/60 border border-orange-100 text-left">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4">
+          <!-- Keyword input -->
+          <div class="sm:col-span-7 relative">
+            <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input 
+              type="text" 
+              id="search-input" 
+              placeholder="ค้นหาตำแหน่งงาน, สถานที่ทำงาน, ลักษณะงาน..." 
+              class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm bg-slate-50 focus:bg-white transition"
+            >
+          </div>
+
+          <!-- Quota filter (เช็คคนเต็มยัง) -->
+          <div class="sm:col-span-3">
+            <select id="filter-quota-status" class="w-full px-3.5 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm bg-slate-50 focus:bg-white transition text-slate-700 font-medium">
+              <option value="all">สถานะคนรับทั้งหมด</option>
+              <option value="available">เฉพาะที่ยังว่าง (ยังไม่เต็ม)</option>
+              <option value="full">เฉพาะที่คนเต็มแล้ว</option>
+            </select>
+          </div>
+
+          <!-- Search button -->
+          <div class="sm:col-span-2">
+            <button id="btn-search-trigger" class="w-full h-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-2xl text-sm shadow-md shadow-orange-500/20 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-filter"></i>
+              <span>ค้นหา</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Secondary Filters -->
+        <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400 font-medium">ช่วงเวลาทำงาน:</span>
+          <button data-schedule="all" class="schedule-pill px-3 py-1 rounded-full bg-orange-600 text-white font-medium">ทั้งหมด</button>
+          <button data-schedule="flexible" class="schedule-pill px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700">เลือกลงตามตารางเรียน</button>
+          <button data-schedule="weekend" class="schedule-pill px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700">เสาร์-อาทิตย์</button>
+          <button data-schedule="weekday" class="schedule-pill px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700">จันทร์-ศุกร์</button>
+
+          <div class="ml-auto flex items-center gap-2">
+            <span class="text-slate-400">เรียงตาม:</span>
+            <select id="sort-select" class="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer">
+              <option value="newest">ล่าสุด</option>
+              <option value="wage-high">ค่าตอบแทนสูงสุด</option>
+              <option value="wage-low">ค่าตอบแทนต่ำสุด</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- ================= VIEW 1: LIST VIEW ================= -->
+    <div id="section-list-view">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <span>ตำแหน่งงานพาร์ทไทม์ในมหาวิทยาลัย</span>
+            <span id="results-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200">0 ตำแหน่ง</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">คลิกที่งานเพื่อดูลักษณะงาน วันที่ปฏิบัติงาน และตรวจสอบว่าคนเต็มแล้วหรือยัง (ไม่ต้องสัมภาษณ์)</p>
+        </div>
+
+        <div id="active-filter-indicator" class="hidden flex items-center gap-2">
+          <span class="text-xs text-slate-500">กำลังกรองข้อมูล</span>
+          <button id="btn-reset-filters" class="text-xs text-red-600 hover:text-red-700 underline font-medium">ล้างตัวกรองทั้งหมด</button>
+        </div>
+      </div>
+
+      <!-- Jobs Grid Container -->
+      <div id="jobs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300 p-8">
+        <div class="w-16 h-16 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800">ไม่พบตำแหน่งงานที่ตรงกับเงื่อนไขการค้นหา</h3>
+        <p class="text-slate-500 text-sm mt-1 max-w-md mx-auto">ลองเปลี่ยนคำค้นหา หรือรีเซ็ตตัวกรองเพื่อดูตำแหน่งงานทั้งหมดในมหาวิทยาลัย</p>
+        <button id="btn-empty-reset" class="mt-4 px-4 py-2 bg-orange-600 text-white rounded-xl text-sm hover:bg-orange-700 transition">
+          แสดงตำแหน่งงานทั้งหมด
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= VIEW 2: CALENDAR VIEW ================= -->
+    <div id="section-calendar-view" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-3">
+              <button id="btn-cal-prev" class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+              </button>
+              <h2 id="calendar-month-year" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                ตุลาคม 2569
+              </h2>
+              <button id="btn-cal-next" class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+              </button>
+              <button id="btn-cal-today" class="ml-2 px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
+                วันนี้
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">คลิกที่วันที่ในปฏิทินเพื่อดูงานในวันนั้น และตรวจสอบจำนวนที่ว่างหรือคนเต็มแล้ว</p>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs font-medium bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+              <span class="text-slate-700">ยังมีตำแหน่งว่าง (เปิดรับ)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+              <span class="text-slate-700">คนเต็มแล้ว (Full)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-500 mb-2">
+            <div class="py-2 text-rose-500">อา.</div>
+            <div class="py-2">จ.</div>
+            <div class="py-2">อ.</div>
+            <div class="py-2">พ.</div>
+            <div class="py-2">พฤ.</div>
+            <div class="py-2">ศ.</div>
+            <div class="py-2 text-orange-600">ส.</div>
+          </div>
+          <div id="calendar-days-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Date Details Drawer -->
+      <div id="calendar-date-details" class="bg-white rounded-3xl border border-orange-200 shadow-lg p-6 sm:p-8 hidden">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-orange-600">ตารางงานพาร์ทไทม์ประจำวัน</span>
+            <h3 id="selected-date-title" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">...</h3>
+          </div>
+          <button id="btn-close-date-details" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div id="selected-date-jobs-list" class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Job Details Modal (NO INTERVIEW) -->
+  <div id="job-detail-modal" class="fixed inset-0 z-50 hidden overflow-y-auto modal-backdrop bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
+        <div>
+          <div class="flex items-center gap-2 mb-1.5" id="modal-badges"></div>
+          <h3 id="modal-job-title" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">ชื่องาน</h3>
+          <p id="modal-company" class="text-sm font-medium text-orange-600 flex items-center gap-1.5 mt-1">
+            <i class="fa-solid fa-building-columns"></i> <span>หน่วยงาน / คณะ</span>
+          </p>
+        </div>
+        <button id="modal-close-btn" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-6 text-sm text-slate-700 flex-1">
+        <!-- OCCUPANCY BANNER (Tells if Full or Available) -->
+        <div id="modal-quota-banner" class="p-4 rounded-2xl flex items-center justify-between border"></div>
+
+        <!-- Quick Highlight Bar -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-orange-50/60 p-3.5 rounded-2xl border border-orange-100 text-center">
+          <div>
+            <div class="text-xs text-slate-500">ค่าตอบแทน</div>
+            <div id="modal-wage" class="font-bold text-orange-700 text-sm mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500">รูปแบบการทำงาน</div>
+            <div id="modal-work-type" class="font-semibold text-slate-800 text-sm mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500">การจัดตารางเวลา</div>
+            <div id="modal-schedule" class="font-semibold text-slate-800 text-sm mt-0.5">-</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500">จำนวนที่รับ</div>
+            <div id="modal-vacancies" class="font-semibold text-slate-800 text-sm mt-0.5">-</div>
+          </div>
+        </div>
+
+        <!-- ลักษณะงาน & สภาพแวดล้อม -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-clipboard-list text-orange-600"></i> ลักษณะงาน & สภาพแวดล้อมในการปฏิบัติงาน
+          </h4>
+          
+          <div>
+            <div class="text-xs font-semibold text-slate-500">ลักษณะงานหลัก:</div>
+            <p id="modal-job-nature" class="text-slate-800 font-medium mt-0.5 pl-2 border-l-2 border-orange-500">-</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">สภาพแวดล้อม:</div>
+              <p id="modal-work-env" class="text-slate-700 mt-0.5">-</p>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-500">การแต่งกาย:</div>
+              <p id="modal-dress-code" class="text-slate-700 mt-0.5">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calendar Dates -->
+        <div>
+          <h4 class="font-semibold text-slate-900 flex items-center gap-2 mb-2">
+            <i class="fa-solid fa-calendar-days text-orange-500"></i> วันที่เปิดทำงานตามปฏิทิน
+          </h4>
+          <div id="modal-calendar-dates" class="flex flex-wrap gap-1.5 pl-6"></div>
+        </div>
+
+        <!-- Location -->
+        <div>
+          <h4 class="font-semibold text-slate-900 flex items-center gap-2 mb-1">
+            <i class="fa-solid fa-location-dot text-rose-500"></i> สถานที่ปฏิบัติงานในมหาวิทยาลัย
+          </h4>
+          <p id="modal-location" class="text-slate-600 pl-6"></p>
+        </div>
+
+        <!-- Work Hours -->
+        <div>
+          <h4 class="font-semibold text-slate-900 flex items-center gap-2 mb-1">
+            <i class="fa-solid fa-clock text-amber-500"></i> ช่วงเวลาปฏิบัติงาน
+          </h4>
+          <p id="modal-work-hours" class="text-slate-600 pl-6"></p>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <h4 class="font-semibold text-slate-900 flex items-center gap-2 mb-1.5">
+            <i class="fa-solid fa-circle-info text-orange-500"></i> รายละเอียดงาน
+          </h4>
+          <p id="modal-description" class="text-slate-600 leading-relaxed"></p>
+        </div>
+
+        <!-- Requirements -->
+        <div>
+          <h4 class="font-semibold text-slate-900 flex items-center gap-2 mb-2">
+            <i class="fa-solid fa-user-check text-emerald-500"></i> คุณสมบัติผู้สมัคร
+          </h4>
+          <ul id="modal-requirements" class="space-y-1.5 pl-2"></ul>
+        </div>
+
+        <!-- Benefits -->
+        <div>
+          <h4 class="font-semibold text-slate-900 flex items-center gap-2 mb-2">
+            <i class="fa-solid fa-gift text-purple-500"></i> สิทธิประโยชน์ & ชั่วโมงกิจกรรม
+          </h4>
+          <ul id="modal-benefits" class="space-y-1.5 pl-2"></ul>
+        </div>
+
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+          <span class="font-semibold text-slate-800">ติดต่อสอบถาม:</span>
+          <span id="modal-contact" class="text-slate-600 ml-1"></span>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+        <button id="modal-back-btn" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 text-sm font-medium transition">
+          ปิดหน้าต่าง
+        </button>
+        <button id="modal-apply-btn" class="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-medium text-sm shadow-md shadow-orange-500/20 transition flex items-center gap-2">
+          <span>กรอกใบสมัครงาน</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Form Modal (STUDENT INFO - NO INTERVIEW) -->
+  <div id="apply-modal" class="fixed inset-0 z-50 hidden overflow-y-auto modal-backdrop bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100">
+      <div class="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white flex items-center justify-between">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-orange-100 font-semibold">แบบฟอร์มสมัครงานพาร์ทไทม์นิสิตนักศึกษา (ไม่มีการสัมภาษณ์)</div>
+          <h3 id="apply-job-title" class="text-lg sm:text-xl font-bold mt-0.5 text-white">...</h3>
+        </div>
+        <button id="apply-close-btn" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="apply-form" class="p-6 overflow-y-auto space-y-5 text-sm flex-1">
+        <input type="hidden" id="apply-job-id" value="">
+
+        <!-- Section 1: ข้อมูลนิสิต / นักศึกษา -->
+        <div>
+          <h4 class="font-bold text-slate-900 mb-3 flex items-center gap-2 border-b pb-2 border-slate-100">
+            <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs">1</span>
+            ข้อมูลนิสิต / นักศึกษาผู้สมัคร
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสนักศึกษา <span class="text-rose-500">*</span></label>
+              <input type="text" id="app-student-id" required placeholder="เช่น 66010145" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
+              <input type="text" id="app-name" required placeholder="เช่น นายสมชาย ใจมั่นคง" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อเล่น <span class="text-rose-500">*</span></label>
+              <input type="text" id="app-nickname" required placeholder="เช่น ชาย" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">คณะที่สังกัด <span class="text-rose-500">*</span></label>
+              <input type="text" id="app-faculty" required placeholder="เช่น คณะมนุษยศาสตร์, คณะวิศวกรรมศาสตร์" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">สาขาวิชา / ภาควิชา</label>
+              <input type="text" id="app-dept" placeholder="เช่น สารสนเทศศาสตร์, วิศวกรรมคอมพิวเตอร์" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ชั้นปีปัจจุบัน <span class="text-rose-500">*</span></label>
+              <select id="app-year" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                <option value="ปี 1">ชั้นปีที่ 1</option>
+                <option value="ปี 2">ชั้นปีที่ 2</option>
+                <option value="ปี 3">ชั้นปีที่ 3</option>
+                <option value="ปี 4">ชั้นปีที่ 4</option>
+                <option value="บัณฑิตศึกษา">บัณฑิตศึกษา (ป.โท / ป.เอก)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์ที่ติดต่อได้ <span class="text-rose-500">*</span></label>
+              <input type="tel" id="app-phone" required placeholder="08xxxxxxxx" pattern="[0-9]{9,10}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">LINE ID</label>
+              <input type="text" id="app-line" placeholder="ไอดีไลน์ สำหรับดึงเข้ากลุ่มงาน" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมลมหาวิทยาลัย (@student.ac.th)</label>
+              <input type="email" id="app-email" placeholder="student.name@student.ac.th" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: ประสบการณ์และแนะนำตัว -->
+        <div>
+          <h4 class="font-bold text-slate-900 mb-3 flex items-center gap-2 border-b pb-2 border-slate-100">
+            <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs">2</span>
+            ความสนใจ & ทักษะที่เกี่ยวข้อง
+          </h4>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">แนะนำตัวสั้นๆ หรือประสบการณ์ช่วยงานที่ผ่านมา (ถ้ามี)</label>
+              <textarea id="app-experience" rows="3" placeholder="เช่น เคยช่วยงานสโมสรนักศึกษา, มีทักษะคอมพิวเตอร์, ว่างวันเสาร์-อาทิตย์เต็มวัน..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <label class="flex items-start gap-2 cursor-pointer text-xs text-slate-600">
+            <input type="checkbox" required class="mt-0.5 rounded text-orange-600">
+            <span>ข้าพเจ้ายืนยันว่าเป็นนิสิต/นักศึกษาปัจจุบันของมหาวิทยาลัย และข้อมูลที่ระบุเป็นความจริงทุกประการ (ไม่ต้องสัมภาษณ์ เมื่อได้รับอนุมัติจะได้รับแจ้งจุดรายงานตัวเริ่มงานทันที)</span>
+          </label>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+          <button type="button" id="apply-cancel-btn" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium">ยกเลิก</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-medium shadow-md shadow-orange-500/20 flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>ยืนยันการส่งใบสมัคร</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Status Tracking Modal (NO INTERVIEW) -->
+  <div id="tracking-modal" class="fixed inset-0 z-50 hidden overflow-y-auto modal-backdrop bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+            <i class="fa-solid fa-id-card"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900">ติดตามสถานะการสมัครงานในมหาวิทยาลัย</h3>
+        </div>
+        <button id="tracking-close-btn" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto">
+        <div class="flex gap-2">
+          <input 
+            type="text" 
+            id="tracking-search-input" 
+            placeholder="กรอกรหัสติดตาม (เช่น UNI-6801) หรือ รหัสนักศึกษา" 
+            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none text-sm uppercase"
+          >
+          <button id="btn-do-track" class="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-sm font-medium transition flex items-center gap-2">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>ค้นหา</span>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-400">
+          * ทดสอบค้นหาด้วยรหัสนักศึกษาเดโม: <button type="button" class="text-orange-600 hover:underline font-medium tracking-demo-code" data-code="66010145">66010145</button> หรือ <button type="button" class="text-orange-600 hover:underline font-medium tracking-demo-code" data-code="UNI-6801">UNI-6801</button>
+        </p>
+
+        <div id="tracking-results-area" class="space-y-4 pt-2">
+          <div class="text-center py-6 text-slate-400 text-sm">
+            กรุณากรอกรหัสติดตาม หรือรหัสนักศึกษาเพื่อตรวจสอบผลการอนุมัติ
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-8 text-slate-500 text-xs text-center">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-2">
+      <div>
+        <p class="font-medium text-slate-700">ศูนย์ประสานงานนักศึกษานอกเวลาเรียน</p>
+        <p class="text-slate-400 mt-0.5">งานบริการและสวัสดิการนักศึกษา มหาวิทยาลัยราชภัฏภูเก็ต</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase SDKs (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
