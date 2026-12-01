@@ -292,10 +292,10 @@ class DataStore {
 
   init() {
     if (!localStorage.getItem(STORAGE_KEYS.JOBS)) {
-      localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(DEFAULT_JOBS));
+      localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(this.isCloudMode() ? [] : DEFAULT_JOBS));
     }
     if (!localStorage.getItem(STORAGE_KEYS.APPLICATIONS)) {
-      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(DEFAULT_APPLICATIONS));
+      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(this.isCloudMode() ? [] : DEFAULT_APPLICATIONS));
     }
     if (!localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH)) {
       const defaultAdmin = {
@@ -332,28 +332,24 @@ class DataStore {
 
     // Listen to Jobs in Real-time
     db.collection('jobs').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        const jobs = [];
-        snapshot.forEach(doc => {
-          jobs.push({ id: doc.id, ...doc.data() });
-        });
-        localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(jobs));
-        this.notifyChange('jobs');
-      }
+      const jobs = [];
+      snapshot.forEach(doc => {
+        jobs.push({ id: doc.id, ...doc.data() });
+      });
+      localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(jobs));
+      this.notifyChange('jobs');
     }, (err) => {
       console.warn("Firestore Jobs listener:", err);
     });
 
     // Listen to Applications in Real-time
     db.collection('applications').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        const apps = [];
-        snapshot.forEach(doc => {
-          apps.push({ id: doc.id, ...doc.data() });
-        });
-        localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
-        this.notifyChange('applications');
-      }
+      const apps = [];
+      snapshot.forEach(doc => {
+        apps.push({ id: doc.id, ...doc.data() });
+      });
+      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
+      this.notifyChange('applications');
     }, (err) => {
       console.warn("Firestore Applications listener:", err);
     });
