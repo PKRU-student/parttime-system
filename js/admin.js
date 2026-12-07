@@ -340,6 +340,41 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // EmailJS Config & Helper
+  const EMAILJS_SERVICE_ID = 'service_15lnjpi';
+  const EMAILJS_TEMPLATE_ID = 'template_lu3vq9w';
+  const EMAILJS_PUBLIC_KEY = 'BA7sxKd_khoRZUQ5I';
+
+  if (typeof emailjs !== 'undefined') {
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+  }
+
+  async function sendApprovalEmail(app, overrideReportingInfo = '') {
+    if (typeof emailjs === 'undefined' || !app) return false;
+    const stuAccount = app.studentId ? window.dataStore.getStudentByStudentId(app.studentId) : null;
+    const toEmail = (app.email || (stuAccount && stuAccount.email) || '').trim();
+    if (!toEmail) return false;
+
+    const job = window.dataStore.getJobById(app.jobId);
+    const locationText = (job && job.location) ? job.location : (app.company || '-');
+    const reportingText = overrideReportingInfo || app.reportingInfo || `รายงานตัวที่ ${locationText}`;
+
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: toEmail,
+        student_name: app.applicantName || 'นักศึกษา',
+        job_title: app.jobTitle || (job ? job.title : '-'),
+        location: locationText,
+        reporting_info: reportingText,
+        tracking_code: app.trackingCode || '-'
+      });
+      return true;
+    } catch (err) {
+      console.error('EmailJS send error:', err);
+      return false;
+    }
+  }
+
   // Per-Location / Per-Job Applicant Approval Modal
   function openJobApplicantsModal(jobId) {
     const job = window.dataStore.getJobById(jobId);
@@ -396,10 +431,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const action = btn.getAttribute('data-action');
             const appId = btn.getAttribute('data-app-id');
             if (action === 'accept') {
+              const appObj = window.dataStore.getApplicationById(appId);
+              const reportText = `รายงานตัวที่ ${locationLabel}`;
               window.dataStore.updateApplication(appId, {
                 status: 'accepted',
-                reportingInfo: `รายงานตัวที่ ${locationLabel}`
+                reportingInfo: reportText
               });
+              sendApprovalEmail(appObj, reportText);
               refreshDashboardData();
               openJobApplicantsModal(jobId);
             } else if (action === 'reject') {
@@ -847,18 +885,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Save Application Review (NO INTERVIEW)
-  btnSaveAppReview.addEventListener('click', () => {
+  btnSaveAppReview.addEventListener('click', async () => {
     if (!currentReviewAppId) return;
 
     const newStatus = document.getElementById('rev-status-select').value;
     const reportingInfo = document.getElementById('rev-reporting-info').value.trim();
     const adminNotes = document.getElementById('rev-admin-note').value.trim();
+    const appObj = window.dataStore.getApplicationById(currentReviewAppId);
 
-    window.dataStore.updateApplication(currentReviewAppId, {
+    await window.dataStore.updateApplication(currentReviewAppId, {
       status: newStatus,
       reportingInfo,
       adminNotes
     });
+
+    let emailSent = false;
+    if (newStatus === 'accepted' && appObj) {
+      emailSent = await sendApprovalEmail(appObj, reportingInfo);
+    }
 
     closeApplicationReviewModal();
     refreshDashboardData();
@@ -866,7 +910,9 @@ document.addEventListener('DOMContentLoaded', () => {
     Swal.fire({
       icon: 'success',
       title: 'บันทึกผลการพิจารณาเรียบร้อยแล้ว',
-      text: newStatus === 'accepted' ? 'อนุมัติรับนิสิตเข้าทำงานเรียบร้อย (ระบบตัดโควตาคนเต็มอัตโนมัติ)' : '',
+      text: newStatus === 'accepted'
+        ? (emailSent ? 'อนุมัติและส่งอีเมลแจ้งเตือนให้นักศึกษาเรียบร้อยแล้ว' : 'อนุมัติรับนิสิตเข้าทำงานเรียบร้อยแล้ว')
+        : '',
       timer: 1800,
       showConfirmButton: false
     });
