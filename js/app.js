@@ -626,9 +626,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="text-xs text-slate-500">สามารถใช้รหัสนี้ หรือรหัสนักศึกษา (${newApp.studentId}) เพื่อตรวจผลการอนุมัติได้ตลอดเวลา</div>
           </div>
           <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900">
-            <b><i class="fa-solid fa-envelope mr-1"></i> การแจ้งเตือนผลทางอีเมล:</b><br>
-            เมื่อเจ้าหน้าที่อนุมัติ ระบบจะส่งอีเมลแจ้งไปยัง <b>${newApp.email || 'อีเมลมหาวิทยาลัยของคุณ'}</b><br>
-            <span class="text-rose-700 font-semibold">* หากไม่พบในกล่องข้อความ กรุณาตรวจสอบในโฟลเดอร์ "จดหมายขยะ (Spam)" ด้วยนะครับ</span>
+            <b><i class="fa-solid fa-envelope mr-1"></i> การแจ้งเตือนผลทางอีเมล (${newApp.email || 'อีเมลมหาวิทยาลัย'}):</b><br>
+            <span class="text-rose-700 font-bold">*หมายเหตุ โปรดรอเช็คข้อความใน E-mail ในช่อง สแปม*</span>
           </div>
         </div>
       `,
