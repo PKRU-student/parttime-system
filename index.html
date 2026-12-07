@@ -49,11 +49,29 @@
         </a>
 
         <!-- Navigation Actions -->
-        <div class="flex items-center gap-2 sm:gap-4">
+        <div class="flex items-center gap-2 sm:gap-3">
           <button id="btn-open-tracking" class="px-3 sm:px-4 py-2 rounded-xl text-sm font-medium text-slate-700 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2">
             <i class="fa-solid fa-id-card text-orange-500"></i>
-            <span>เช็คสถานะการสมัคร</span>
+            <span class="hidden sm:inline">เช็คสถานะการสมัคร</span>
           </button>
+
+          <!-- Logged out button -->
+          <button id="btn-open-auth" class="px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold bg-orange-600 hover:bg-orange-700 text-white shadow-sm shadow-orange-500/20 transition flex items-center gap-2">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>เข้าสู่ระบบ / ลงทะเบียน</span>
+          </button>
+
+          <!-- Logged in student profile -->
+          <div id="nav-student-profile" class="hidden flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-full pl-1.5 pr-3 py-1">
+            <img id="nav-student-avatar" src="images/logo.jpg" alt="โปรไฟล์" class="w-8 h-8 rounded-full object-cover border border-orange-400 bg-white">
+            <div class="text-left leading-tight hidden sm:block">
+              <div id="nav-student-name" class="text-xs font-bold text-slate-800 max-w-[120px] truncate">นักศึกษา</div>
+              <div id="nav-student-id" class="text-[10px] text-orange-700 font-mono">-</div>
+            </div>
+            <button id="btn-student-logout" class="ml-1 text-xs text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 transition" title="ออกจากระบบ">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -503,6 +521,129 @@
             กรุณากรอกรหัสติดตาม หรือรหัสนักศึกษาเพื่อตรวจสอบผลการอนุมัติ
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Auth Modal (Register / Login) -->
+  <div id="student-auth-modal" class="fixed inset-0 z-50 hidden overflow-y-auto modal-backdrop bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-orange-100">
+      <div class="px-6 py-4 border-b border-orange-100 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white flex items-center justify-between">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-orange-100 font-semibold">บัญชีนักศึกษา มหาวิทยาลัยราชภัฏภูเก็ต</div>
+          <h3 class="text-lg sm:text-xl font-bold mt-0.5 text-white">เข้าสู่ระบบ / ลงทะเบียนนักศึกษา</h3>
+        </div>
+        <button id="auth-close-btn" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="px-6 pt-4">
+        <div class="grid grid-cols-2 p-1 bg-orange-50 rounded-2xl border border-orange-100">
+          <button type="button" id="auth-tab-login" class="py-2 rounded-xl text-sm font-bold bg-white text-orange-600 shadow-sm transition">
+            เข้าสู่ระบบ
+          </button>
+          <button type="button" id="auth-tab-register" class="py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-orange-700 transition">
+            ลงทะเบียนใหม่
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 overflow-y-auto flex-1 text-sm">
+        <!-- Login Form -->
+        <form id="student-login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">อีเมลมหาวิทยาลัย (@pkru.ac.th) หรือ รหัสนักศึกษา</label>
+            <input type="text" id="login-identifier" required placeholder="เช่น s66010145@pkru.ac.th หรือ 66010145" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">รหัสผ่าน</label>
+            <input type="password" id="login-password" required placeholder="กรอกรหัสผ่านของคุณ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-md shadow-orange-500/20 transition">
+            เข้าสู่ระบบ
+          </button>
+          <p class="text-center text-xs text-slate-500">
+            ยังไม่มีบัญชี? <button type="button" id="goto-register-link" class="text-orange-600 font-bold hover:underline">ลงทะเบียนที่นี่</button>
+          </p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="student-register-form" class="hidden space-y-4">
+          <!-- Profile Picture (Required) -->
+          <div class="flex flex-col items-center p-4 rounded-2xl bg-orange-50/70 border border-orange-200">
+            <img id="reg-avatar-preview" src="images/logo.jpg" alt="ตัวอย่างรูปโปรไฟล์" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-md bg-white mb-3">
+            <label class="cursor-pointer px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-camera"></i>
+              <span>อัปโหลดรูปโปรไฟล์ (บังคับ) <span class="text-amber-200">*</span></span>
+              <input type="file" id="reg-avatar-input" accept="image/*" class="hidden">
+            </label>
+            <p id="reg-avatar-status" class="text-[11px] text-slate-500 mt-1.5">กรุณาเลือกรูปถ่ายหน้าตรงที่เห็นชัดเจน</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">รหัสนักศึกษา <span class="text-rose-500">*</span></label>
+              <input type="text" id="reg-student-id" required placeholder="เช่น 66010145" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
+              <input type="text" id="reg-fullname" required placeholder="เช่น นายสมชาย ใจดี" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อเล่น <span class="text-rose-500">*</span></label>
+              <input type="text" id="reg-nickname" required placeholder="เช่น ชาย" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">คณะ <span class="text-rose-500">*</span></label>
+              <input type="text" id="reg-faculty" required placeholder="เช่น คณะวิทยาศาสตร์ฯ" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">สาขาวิชา</label>
+              <input type="text" id="reg-dept" placeholder="เช่น เทคโนโลยีสารสนเทศ" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชั้นปี <span class="text-rose-500">*</span></label>
+              <select id="reg-year" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                <option value="ปี 1">ชั้นปีที่ 1</option>
+                <option value="ปี 2">ชั้นปีที่ 2</option>
+                <option value="ปี 3">ชั้นปีที่ 3</option>
+                <option value="ปี 4">ชั้นปีที่ 4</option>
+                <option value="บัณฑิตศึกษา">บัณฑิตศึกษา</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">เบอร์โทรศัพท์ <span class="text-rose-500">*</span></label>
+              <input type="tel" id="reg-phone" required placeholder="08xxxxxxxx" pattern="[0-9]{9,10}" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">LINE ID</label>
+              <input type="text" id="reg-line" placeholder="ไอดีไลน์" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">อีเมลมหาวิทยาลัย (@pkru.ac.th เท่านั้น) <span class="text-rose-500">*</span></label>
+            <input type="email" id="reg-email" required placeholder="s66010145@pkru.ac.th" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            <p class="text-[11px] text-orange-700 mt-1">* ระบบอนุญาตเฉพาะอีเมลลงท้ายด้วย @pkru.ac.th เท่านั้น</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ตั้งรหัสผ่าน (ขั้นต่ำ 4 ตัว) <span class="text-rose-500">*</span></label>
+              <input type="password" id="reg-password" required minlength="4" placeholder="ตั้งรหัสผ่าน" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ยืนยันรหัสผ่าน <span class="text-rose-500">*</span></label>
+              <input type="password" id="reg-confirm-password" required minlength="4" placeholder="กรอกรหัสผ่านอีกครั้ง" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-md shadow-orange-500/20 transition">
+            ยืนยันการลงทะเบียน
+          </button>
+        </form>
       </div>
     </div>
   </div>

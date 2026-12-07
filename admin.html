@@ -145,6 +145,11 @@
             <span>ประวัตินักศึกษา</span>
             <span id="tab-students-badge" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
           </button>
+          <button data-tab="blacklist" class="admin-tab-btn px-3 py-2 text-slate-600 hover:text-rose-600 border-b-2 border-transparent hover:border-slate-300 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-ban text-rose-500"></i>
+            <span>แบล็คลิสต์</span>
+            <span id="tab-blacklist-badge" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
+          </button>
           <button data-tab="settings" class="admin-tab-btn px-3 py-2 text-slate-600 hover:text-orange-600 border-b-2 border-transparent hover:border-slate-300 flex items-center gap-2 whitespace-nowrap">
             <i class="fa-solid fa-gear"></i>
             <span>ตั้งค่า & สำรองข้อมูล</span>
@@ -402,7 +407,43 @@
         </div>
       </div>
 
-      <!-- ================= TAB 6: SETTINGS & BACKUP ================= -->
+      <!-- ================= TAB 6: BLACKLIST ================= -->
+      <div id="tab-content-blacklist" class="tab-pane hidden space-y-6">
+        <div class="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="relative flex-1 max-w-md">
+            <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input 
+              type="text" 
+              id="admin-blacklist-search" 
+              placeholder="ค้นหานักศึกษาที่ถูกแบน (รหัสนักศึกษา, ชื่อ, อีเมล)..." 
+              class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
+            >
+          </div>
+          <button id="btn-open-ban-modal" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-ban"></i>
+            <span>เพิ่มนักศึกษาเข้าแบล็คลิสต์</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-rose-50/70 border-b border-rose-100 text-slate-700 uppercase font-semibold">
+                <tr>
+                  <th class="px-6 py-3.5">นักศึกษา</th>
+                  <th class="px-6 py-3.5">อีเมล / ติดต่อ</th>
+                  <th class="px-6 py-3.5">ระยะเวลาแบน</th>
+                  <th class="px-6 py-3.5">เหตุผลการแบน</th>
+                  <th class="px-6 py-3.5 text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-blacklist-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 7: SETTINGS & BACKUP ================= -->
       <div id="tab-content-settings" class="tab-pane hidden space-y-8 max-w-4xl mx-auto">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
