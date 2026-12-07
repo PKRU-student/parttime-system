@@ -6,7 +6,9 @@
 const STORAGE_KEYS = {
   JOBS: 'pt_uni_jobs_v3',
   APPLICATIONS: 'pt_uni_applications_v3',
-  ADMIN_AUTH: 'pt_uni_admin_auth_v3'
+  ADMIN_AUTH: 'pt_uni_admin_auth_v3',
+  STUDENTS: 'pt_uni_students_v3',
+  STUDENT_SESSION: 'pt_uni_student_session_v3'
 };
 
 // ตำแหน่งงานพาร์ทไทม์ตัวอย่างภายในมหาวิทยาลัย
@@ -297,6 +299,9 @@ class DataStore {
     if (!localStorage.getItem(STORAGE_KEYS.APPLICATIONS)) {
       localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(this.isCloudMode() ? [] : DEFAULT_APPLICATIONS));
     }
+    if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
+    }
     if (!localStorage.getItem(STORAGE_KEYS.ADMIN_AUTH)) {
       const defaultAdmin = {
         username: 'admin',
@@ -353,6 +358,18 @@ class DataStore {
     }, (err) => {
       console.warn("Firestore Applications listener:", err);
     });
+
+    // Listen to Students in Real-time
+    db.collection('students').onSnapshot((snapshot) => {
+      const students = [];
+      snapshot.forEach(doc => {
+        students.push({ id: doc.id, ...doc.data() });
+      });
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      this.notifyChange('students');
+    }, (err) => {
+      console.warn("Firestore Students listener:", err);
+    });
   }
 
   addChangeListener(fn) {
@@ -381,6 +398,10 @@ class DataStore {
       const apps = this.getApplications();
       for (const app of apps) {
         await db.collection('applications').doc(app.id).set(app);
+      }
+      const students = this.getStudents();
+      for (const stu of students) {
+        await db.collection('students').doc(stu.id).set(stu);
       }
       return { success: true, count: jobs.length };
     } catch (err) {
@@ -760,6 +781,200 @@ class DataStore {
     ]);
 
     return '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+  }
+
+  // ================= STUDENT ACCOUNTS & BLACKLIST =================
+  getStudents() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveStudents(students) {
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    this.notifyChange('students');
+  }
+
+  getStudentById(id) {
+    return this.getStudents().find(s => s.id === id) || null;
+  }
+
+  getStudentByStudentId(studentId) {
+    const target = (studentId || '').trim();
+    return this.getStudents().find(s => (s.studentId || '').trim() === target) || null;
+  }
+
+  isValidUniversityEmail(email) {
+    return /^[a-zA-Z0-9._%+-]+@([a-zA-Z0-9-]+\.)*pkru\.ac\.th$/i.test((email || '').trim());
+  }
+
+  isStudentBanned(student) {
+    if (!student || !student.bannedUntil) return false;
+    return new Date(student.bannedUntil).getTime() > Date.now();
+  }
+
+  getBannedStudents() {
+    return this.getStudents().filter(s => this.isStudentBanned(s));
+  }
+
+  async registerStudent(data) {
+    const email = (data.email || '').trim().toLowerCase();
+    const studentId = (data.studentId || '').trim();
+    const password = (data.password || '').trim();
+
+    if (!data.profileImage) {
+      return { success: false, message: 'กรุณาอัปโหลดรูปโปรไฟล์' };
+    }
+    if (!this.isValidUniversityEmail(email)) {
+      return { success: false, message: 'กรุณาใช้อีเมลของมหาวิทยาลัย (@pkru.ac.th) เท่านั้น' };
+    }
+    if (password.length < 4) {
+      return { success: false, message: 'กรุณาตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร' };
+    }
+
+    const students = this.getStudents();
+    if (students.some(s => (s.email || '').toLowerCase() === email)) {
+      return { success: false, message: 'อีเมลมหาวิทยาลัยนี้ถูกลงทะเบียนไว้แล้ว' };
+    }
+    if (students.some(s => (s.studentId || '').trim() === studentId)) {
+      return { success: false, message: 'รหัสนักศึกษานี้ถูกลงทะเบียนไว้แล้ว' };
+    }
+
+    const newId = 'stu-' + Date.now();
+    const newStudent = {
+      id: newId,
+      studentId,
+      fullName: (data.fullName || '').trim(),
+      nickname: (data.nickname || '').trim(),
+      faculty: (data.faculty || '').trim(),
+      department: (data.department || '').trim(),
+      year: data.year || 'ปี 1',
+      phone: (data.phone || '').trim(),
+      lineId: (data.lineId || '').trim(),
+      email,
+      password,
+      profileImage: data.profileImage,
+      bannedUntil: null,
+      banReason: '',
+      banDurationText: '',
+      bannedAt: null,
+      createdAt: new Date().toISOString()
+    };
+
+    students.unshift(newStudent);
+    this.saveStudents(students);
+    localStorage.setItem(STORAGE_KEYS.STUDENT_SESSION, newId);
+
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('students').doc(newId).set(newStudent);
+      } catch (e) {
+        console.error('Firestore registerStudent error:', e);
+      }
+    }
+
+    return { success: true, student: newStudent };
+  }
+
+  loginStudent(identifier, password) {
+    const key = (identifier || '').trim().toLowerCase();
+    const pwd = (password || '').trim();
+    const students = this.getStudents();
+    const student = students.find(
+      s => (s.email || '').toLowerCase() === key || (s.studentId || '').trim().toLowerCase() === key
+    );
+
+    if (!student || student.password !== pwd) {
+      return { success: false, message: 'อีเมล/รหัสนักศึกษา หรือรหัสผ่านไม่ถูกต้อง' };
+    }
+
+    if (this.isStudentBanned(student)) {
+      return {
+        success: false,
+        banned: true,
+        student,
+        message: `บัญชีของคุณถูกระงับการใช้งาน (Blacklist) จนถึงวันที่ ${new Date(student.bannedUntil).toLocaleString('th-TH')}`
+      };
+    }
+
+    localStorage.setItem(STORAGE_KEYS.STUDENT_SESSION, student.id);
+    return { success: true, student };
+  }
+
+  getCurrentStudent() {
+    const sessionId = localStorage.getItem(STORAGE_KEYS.STUDENT_SESSION);
+    if (!sessionId) return null;
+    return this.getStudentById(sessionId);
+  }
+
+  logoutStudent() {
+    localStorage.removeItem(STORAGE_KEYS.STUDENT_SESSION);
+  }
+
+  async banStudent(studentDocId, durationValue, durationUnit, reason) {
+    const students = this.getStudents();
+    const idx = students.findIndex(s => s.id === studentDocId || s.studentId === studentDocId);
+    if (idx === -1) return { success: false, message: 'ไม่พบบัญชีนักศึกษา' };
+
+    const val = Math.max(1, parseInt(durationValue, 10) || 1);
+    const until = new Date();
+    let unitLabel = 'วัน';
+    if (durationUnit === 'months') {
+      until.setMonth(until.getMonth() + val);
+      unitLabel = 'เดือน';
+    } else {
+      until.setDate(until.getDate() + val);
+      unitLabel = 'วัน';
+    }
+
+    students[idx] = {
+      ...students[idx],
+      bannedUntil: until.toISOString(),
+      banReason: (reason || '').trim() || 'ไม่ระบุเหตุผล',
+      banDurationText: `${val} ${unitLabel}`,
+      bannedAt: new Date().toISOString()
+    };
+
+    this.saveStudents(students);
+
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('students').doc(students[idx].id).set(students[idx], { merge: true });
+      } catch (e) {
+        console.error('Firestore banStudent error:', e);
+      }
+    }
+
+    return { success: true, student: students[idx] };
+  }
+
+  async unbanStudent(studentDocId) {
+    const students = this.getStudents();
+    const idx = students.findIndex(s => s.id === studentDocId);
+    if (idx === -1) return false;
+
+    students[idx] = {
+      ...students[idx],
+      bannedUntil: null,
+      banReason: '',
+      banDurationText: '',
+      bannedAt: null
+    };
+
+    this.saveStudents(students);
+
+    if (this.isCloudMode()) {
+      try {
+        await window.firebaseDB.collection('students').doc(students[idx].id).set(students[idx], { merge: true });
+      } catch (e) {
+        console.error('Firestore unbanStudent error:', e);
+      }
+    }
+
+    return true;
   }
 
   getStatusLabel(status) {

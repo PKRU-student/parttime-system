@@ -20,12 +20,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabJobsBadge = document.getElementById('tab-jobs-badge');
   const tabAppsBadge = document.getElementById('tab-apps-badge');
   const tabStudentsBadge = document.getElementById('tab-students-badge');
+  const tabBlacklistBadge = document.getElementById('tab-blacklist-badge');
   const btnGotoApps = document.getElementById('btn-goto-apps');
 
   // Student History Elements
   const adminStudentsSearch = document.getElementById('admin-students-search');
   const adminStudentsFilter = document.getElementById('admin-students-filter');
   const adminStudentsTableBody = document.getElementById('admin-students-table-body');
+
+  // Blacklist Elements
+  const adminBlacklistSearch = document.getElementById('admin-blacklist-search');
+  const adminBlacklistTableBody = document.getElementById('admin-blacklist-table-body');
+  const btnOpenBanModal = document.getElementById('btn-open-ban-modal');
 
   // Overview Elements (NO INTERVIEW)
   const metricActiveJobs = document.getElementById('metric-active-jobs');
@@ -159,6 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderApplicationsTable();
     renderAdminCalendar();
     renderStudentHistory();
+    renderBlacklistTable();
   }
 
   // Overview Tab Metrics (NO INTERVIEW)
@@ -1158,16 +1165,39 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Filters
-  // ================= STUDENT WORK HISTORY =================
+  // ================= STUDENT WORK HISTORY & BLACKLIST =================
   function getGroupedStudents() {
     const apps = window.dataStore.getApplications();
+    const regStudents = window.dataStore.getStudents();
     const map = new Map();
+
+    // Start with registered student accounts
+    regStudents.forEach(stu => {
+      const key = (stu.studentId && stu.studentId.trim()) ? stu.studentId.trim() : stu.id;
+      map.set(key, {
+        key,
+        accountId: stu.id,
+        studentId: stu.studentId || '-',
+        applicantName: stu.fullName || '-',
+        nickname: stu.nickname || '',
+        faculty: stu.faculty || '-',
+        department: stu.department || '',
+        year: stu.year || '',
+        phone: stu.phone || '-',
+        lineId: stu.lineId || '',
+        email: stu.email || '',
+        profileImage: stu.profileImage || '',
+        studentAccount: stu,
+        applications: []
+      });
+    });
 
     apps.forEach(app => {
       const key = (app.studentId && app.studentId.trim()) ? app.studentId.trim() : (app.applicantName || 'ไม่ระบุชื่อ').trim();
       if (!map.has(key)) {
         map.set(key, {
           key,
+          accountId: app.studentAccountId || '',
           studentId: app.studentId || '-',
           applicantName: app.applicantName || '-',
           nickname: app.nickname || '',
@@ -1176,10 +1206,15 @@ document.addEventListener('DOMContentLoaded', () => {
           year: app.year || '',
           phone: app.phone || '-',
           lineId: app.lineId || '',
+          email: app.email || '',
+          profileImage: app.profileImage || '',
+          studentAccount: null,
           applications: []
         });
       }
-      map.get(key).applications.push(app);
+      const entry = map.get(key);
+      if (!entry.profileImage && app.profileImage) entry.profileImage = app.profileImage;
+      entry.applications.push(app);
     });
 
     return Array.from(map.values());
@@ -1232,10 +1267,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${badgeCls}">${icon} ${a.jobTitle || '-'}</span>`;
       }).join(' ');
 
+      const isBanned = st.studentAccount && window.dataStore.isStudentBanned(st.studentAccount);
+      const avatarHtml = st.profileImage
+        ? `<img src="${st.profileImage}" alt="" class="w-10 h-10 rounded-full object-cover border border-orange-300 shrink-0 bg-white">`
+        : `<div class="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-user"></i></div>`;
+
       tr.innerHTML = `
         <td class="px-6 py-4">
-          <div class="font-bold text-slate-900">${st.applicantName} ${st.nickname ? `<span class="text-slate-400 font-normal">(${st.nickname})</span>` : ''}</div>
-          <div class="text-[11px] text-orange-600 font-mono font-semibold">รหัส: ${st.studentId}</div>
+          <div class="flex items-center gap-3">
+            ${avatarHtml}
+            <div>
+              <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                <span>${st.applicantName}</span>
+                ${st.nickname ? `<span class="text-slate-400 font-normal">(${st.nickname})</span>` : ''}
+                ${isBanned ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">ถูกแบน</span>' : ''}
+              </div>
+              <div class="text-[11px] text-orange-600 font-mono font-semibold">รหัส: ${st.studentId}</div>
+              ${st.email ? `<div class="text-[10px] text-slate-400">${st.email}</div>` : ''}
+            </div>
+          </div>
         </td>
         <td class="px-6 py-4">
           <div class="text-slate-800 font-medium">${st.faculty}</div>
@@ -1247,18 +1297,35 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="text-[10px] text-slate-400">สมัครทั้งหมด ${st.applications.length} ครั้ง</div>
         </td>
         <td class="px-6 py-4 max-w-sm">
-          <div class="flex flex-wrap gap-1">${jobPills}</div>
+          <div class="flex flex-wrap gap-1">${jobPills || '<span class="text-slate-400 text-[11px]">ยังไม่ได้สมัครงาน</span>'}</div>
         </td>
-        <td class="px-6 py-4 text-right">
-          <button class="btn-view-student-history px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg font-semibold text-xs transition">
-            <i class="fa-solid fa-clock-rotate-left mr-1"></i> ดูประวัติละเอียด
+        <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
+          <button class="btn-view-student-history px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 rounded-lg font-semibold text-xs transition">
+            <i class="fa-solid fa-clock-rotate-left mr-1"></i> ประวัติ
           </button>
+          ${st.studentAccount ? (
+            isBanned
+              ? `<button class="btn-unban-stu px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg font-semibold text-xs transition"><i class="fa-solid fa-lock-open mr-1"></i>ปลดแบน</button>`
+              : `<button class="btn-ban-stu px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg font-semibold text-xs transition"><i class="fa-solid fa-ban mr-1"></i>แบน</button>`
+          ) : ''}
         </td>
       `;
 
       tr.querySelector('.btn-view-student-history').addEventListener('click', () => {
         openStudentHistoryModal(st);
       });
+      const banBtn = tr.querySelector('.btn-ban-stu');
+      if (banBtn) {
+        banBtn.addEventListener('click', () => openBanModal(st.studentAccount.id));
+      }
+      const unbanBtn = tr.querySelector('.btn-unban-stu');
+      if (unbanBtn) {
+        unbanBtn.addEventListener('click', async () => {
+          await window.dataStore.unbanStudent(st.studentAccount.id);
+          refreshDashboardData();
+          Swal.fire({ icon: 'success', title: 'ปลดแบนเรียบร้อยแล้ว', timer: 1200, showConfirmButton: false });
+        });
+      }
 
       adminStudentsTableBody.appendChild(tr);
     });
@@ -1306,6 +1373,135 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (adminStudentsSearch) adminStudentsSearch.addEventListener('input', renderStudentHistory);
   if (adminStudentsFilter) adminStudentsFilter.addEventListener('change', renderStudentHistory);
+
+  // ================= BLACKLIST MANAGEMENT =================
+  function renderBlacklistTable() {
+    if (!adminBlacklistTableBody) return;
+    const bannedList = window.dataStore.getBannedStudents();
+    if (tabBlacklistBadge) tabBlacklistBadge.textContent = bannedList.length;
+
+    const query = (adminBlacklistSearch ? adminBlacklistSearch.value : '').trim().toLowerCase();
+    const filtered = bannedList.filter(stu => {
+      if (!query) return true;
+      return (
+        (stu.studentId || '').toLowerCase().includes(query) ||
+        (stu.fullName || '').toLowerCase().includes(query) ||
+        (stu.email || '').toLowerCase().includes(query)
+      );
+    });
+
+    adminBlacklistTableBody.innerHTML = '';
+    if (filtered.length === 0) {
+      adminBlacklistTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-400">ไม่มีนักศึกษาในแบล็คลิสต์</td></tr>`;
+      return;
+    }
+
+    filtered.forEach(stu => {
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-rose-50/30 transition';
+      tr.innerHTML = `
+        <td class="px-6 py-4">
+          <div class="flex items-center gap-3">
+            <img src="${stu.profileImage || 'images/logo.jpg'}" alt="" class="w-10 h-10 rounded-full object-cover border border-rose-300 bg-white">
+            <div>
+              <div class="font-bold text-slate-900">${stu.fullName}</div>
+              <div class="text-[11px] text-rose-700 font-mono font-semibold">รหัส: ${stu.studentId}</div>
+            </div>
+          </div>
+        </td>
+        <td class="px-6 py-4">
+          <div class="text-slate-700">${stu.email || '-'}</div>
+          <div class="text-[11px] text-slate-400">${stu.phone || '-'}</div>
+        </td>
+        <td class="px-6 py-4">
+          <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">${stu.banDurationText || '-'}</span>
+          <div class="text-[11px] text-slate-500 mt-1">ถึง: ${new Date(stu.bannedUntil).toLocaleString('th-TH')}</div>
+        </td>
+        <td class="px-6 py-4 max-w-xs text-slate-700">
+          ${stu.banReason || '-'}
+        </td>
+        <td class="px-6 py-4 text-right">
+          <button class="btn-unban-row px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs transition">
+            <i class="fa-solid fa-lock-open mr-1"></i> ปลดแบน
+          </button>
+        </td>
+      `;
+
+      tr.querySelector('.btn-unban-row').addEventListener('click', async () => {
+        await window.dataStore.unbanStudent(stu.id);
+        refreshDashboardData();
+        Swal.fire({ icon: 'success', title: `ปลดแบน ${stu.fullName} แล้ว`, timer: 1200, showConfirmButton: false });
+      });
+
+      adminBlacklistTableBody.appendChild(tr);
+    });
+  }
+
+  function openBanModal(preselectedStudentId = '') {
+    const students = window.dataStore.getStudents();
+    if (students.length === 0) {
+      Swal.fire({ icon: 'info', title: 'ยังไม่มีนักศึกษาลงทะเบียนในระบบ', confirmButtonColor: '#ea580c' });
+      return;
+    }
+
+    const optionsHtml = students.map(s =>
+      `<option value="${s.id}" ${s.id === preselectedStudentId ? 'selected' : ''}>${s.studentId} - ${s.fullName} (${s.email})</option>`
+    ).join('');
+
+    Swal.fire({
+      title: 'แบนนักศึกษา (Blacklist)',
+      html: `
+        <div class="text-left space-y-3 text-sm mt-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">เลือกนักศึกษา</label>
+            <select id="swal-ban-student" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">${optionsHtml}</select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนระยะเวลา</label>
+              <input type="number" id="swal-ban-duration" min="1" value="7" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">หน่วยเวลา</label>
+              <select id="swal-ban-unit" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                <option value="days">วัน (Days)</option>
+                <option value="months">เดือน (Months)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">เหตุผลการแบน</label>
+            <textarea id="swal-ban-reason" rows="2" placeholder="เช่น ขาดงานโดยไม่แจ้งล่วงหน้า..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+          </div>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'ยืนยันการแบน',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#e11d48',
+      preConfirm: () => {
+        const studentId = document.getElementById('swal-ban-student').value;
+        const duration = parseInt(document.getElementById('swal-ban-duration').value, 10);
+        const unit = document.getElementById('swal-ban-unit').value;
+        const reason = document.getElementById('swal-ban-reason').value.trim();
+        if (!duration || duration < 1) {
+          Swal.showValidationMessage('กรุณากรอกจำนวนวันหรือเดือนให้ถูกต้อง');
+          return false;
+        }
+        return { studentId, duration, unit, reason };
+      }
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const { studentId, duration, unit, reason } = result.value;
+        await window.dataStore.banStudent(studentId, duration, unit, reason);
+        refreshDashboardData();
+        Swal.fire({ icon: 'success', title: 'เพิ่มเข้าแบล็คลิสต์เรียบร้อยแล้ว', timer: 1400, showConfirmButton: false });
+      }
+    });
+  }
+
+  if (adminBlacklistSearch) adminBlacklistSearch.addEventListener('input', renderBlacklistTable);
+  if (btnOpenBanModal) btnOpenBanModal.addEventListener('click', () => openBanModal());
 
   adminJobsSearch.addEventListener('input', renderJobsTable);
   btnOpenAddJob.addEventListener('click', openJobAddModal);

@@ -510,21 +510,63 @@ document.addEventListener('DOMContentLoaded', () => {
     const job = window.dataStore.getJobById(jobId);
     if (!job) return;
 
+    const currentStudent = window.dataStore.getCurrentStudent();
+    if (!currentStudent) {
+      closeJobModal();
+      Swal.fire({
+        icon: 'info',
+        title: 'กรุณาเข้าสู่ระบบหรือลงทะเบียนก่อน',
+        text: 'ต้องลงทะเบียนด้วยอีเมลมหาวิทยาลัย (@pkru.ac.th) และรูปโปรไฟล์ก่อนสมัครงาน',
+        confirmButtonText: 'เข้าสู่ระบบ / ลงทะเบียน',
+        confirmButtonColor: '#ea580c'
+      }).then(() => {
+        openAuthModal('login');
+      });
+      return;
+    }
+
+    if (window.dataStore.isStudentBanned(currentStudent)) {
+      Swal.fire({
+        icon: 'error',
+        title: 'บัญชีของคุณถูกระงับสิทธิ์ชั่วคราว (Blacklist)',
+        html: `
+          <div class="text-sm text-slate-600 space-y-1">
+            <div><b>เหตุผล:</b> ${currentStudent.banReason || '-'}</div>
+            <div><b>ระยะเวลาแบน:</b> ${currentStudent.banDurationText || '-'}</div>
+            <div><b>สิ้นสุดการแบนวันที่:</b> ${new Date(currentStudent.bannedUntil).toLocaleString('th-TH')}</div>
+          </div>
+        `,
+        confirmButtonColor: '#ea580c'
+      });
+      return;
+    }
+
     const occupancy = window.dataStore.getJobOccupancy(job.id);
     if (occupancy.isFull) {
       Swal.fire({
         icon: 'error',
         title: 'ตำแหน่งงานนี้คนเต็มแล้ว',
         text: 'ขออภัยครับ ขณะนี้มีนิสิต/นักศึกษาได้รับการอนุมัติครบตามจำนวนแล้ว โปรดเลือกสมัครตำแหน่งอื่น',
-        confirmButtonColor: '#2563eb'
+        confirmButtonColor: '#ea580c'
       });
       return;
     }
 
     closeJobModal();
     document.getElementById('apply-job-id').value = job.id;
-    document.getElementById('apply-job-title').textContent = `${job.title} (${job.company})`;
+    document.getElementById('apply-job-title').textContent = `${job.title} (${job.location || job.company || ''})`;
     applyForm.reset();
+
+    // Auto-fill from logged-in student profile
+    document.getElementById('app-student-id').value = currentStudent.studentId || '';
+    document.getElementById('app-name').value = currentStudent.fullName || '';
+    document.getElementById('app-nickname').value = currentStudent.nickname || '';
+    document.getElementById('app-faculty').value = currentStudent.faculty || '';
+    document.getElementById('app-dept').value = currentStudent.department || '';
+    document.getElementById('app-year').value = currentStudent.year || 'ปี 1';
+    document.getElementById('app-phone').value = currentStudent.phone || '';
+    document.getElementById('app-line').value = currentStudent.lineId || '';
+    document.getElementById('app-email').value = currentStudent.email || '';
 
     applyModal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -536,8 +578,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Submit Application Form
-  applyForm.addEventListener('submit', (e) => {
+  applyForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    const currentStudent = window.dataStore.getCurrentStudent();
+    if (currentStudent && window.dataStore.isStudentBanned(currentStudent)) {
+      Swal.fire({ icon: 'error', title: 'บัญชีของคุณถูกระงับสิทธิ์ชั่วคราว', confirmButtonColor: '#ea580c' });
+      return;
+    }
 
     const jobId = document.getElementById('apply-job-id').value;
     const job = window.dataStore.getJobById(jobId);
@@ -545,7 +593,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const appData = {
       jobId: jobId,
       jobTitle: job ? job.title : '',
-      company: job ? job.company : '',
+      company: job ? (job.location || job.company || '') : '',
+      studentAccountId: currentStudent ? currentStudent.id : '',
+      profileImage: currentStudent ? currentStudent.profileImage : '',
       studentId: document.getElementById('app-student-id').value.trim(),
       applicantName: document.getElementById('app-name').value.trim(),
       nickname: document.getElementById('app-nickname').value.trim(),
@@ -560,7 +610,7 @@ document.addEventListener('DOMContentLoaded', () => {
       experience: document.getElementById('app-experience').value.trim()
     };
 
-    const newApp = window.dataStore.addApplication(appData);
+    const newApp = await window.dataStore.addApplication(appData);
 
     closeApplyModal();
 
@@ -761,4 +811,198 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   }
+
+  // ================= STUDENT REGISTRATION & LOGIN =================
+  const btnOpenAuth = document.getElementById('btn-open-auth');
+  const navStudentProfile = document.getElementById('nav-student-profile');
+  const navStudentAvatar = document.getElementById('nav-student-avatar');
+  const navStudentName = document.getElementById('nav-student-name');
+  const navStudentId = document.getElementById('nav-student-id');
+  const btnStudentLogout = document.getElementById('btn-student-logout');
+
+  const studentAuthModal = document.getElementById('student-auth-modal');
+  const authCloseBtn = document.getElementById('auth-close-btn');
+  const authTabLogin = document.getElementById('auth-tab-login');
+  const authTabRegister = document.getElementById('auth-tab-register');
+  const gotoRegisterLink = document.getElementById('goto-register-link');
+  const studentLoginForm = document.getElementById('student-login-form');
+  const studentRegisterForm = document.getElementById('student-register-form');
+
+  const regAvatarInput = document.getElementById('reg-avatar-input');
+  const regAvatarPreview = document.getElementById('reg-avatar-preview');
+  const regAvatarStatus = document.getElementById('reg-avatar-status');
+  let regAvatarBase64 = '';
+
+  function updateStudentNavbar() {
+    const stu = window.dataStore.getCurrentStudent();
+    if (stu) {
+      if (btnOpenAuth) btnOpenAuth.classList.add('hidden');
+      if (navStudentProfile) navStudentProfile.classList.remove('hidden');
+      if (navStudentAvatar) navStudentAvatar.src = stu.profileImage || 'images/logo.jpg';
+      if (navStudentName) navStudentName.textContent = stu.fullName || 'นักศึกษา';
+      if (navStudentId) {
+        const isBanned = window.dataStore.isStudentBanned(stu);
+        navStudentId.textContent = isBanned ? '⚠️ ถูกระงับสิทธิ์' : (stu.studentId || '');
+        navStudentId.className = isBanned ? 'text-[10px] text-rose-600 font-bold' : 'text-[10px] text-orange-700 font-mono';
+      }
+    } else {
+      if (btnOpenAuth) btnOpenAuth.classList.remove('hidden');
+      if (navStudentProfile) navStudentProfile.classList.add('hidden');
+    }
+  }
+
+  function openAuthModal(mode = 'login') {
+    if (!studentAuthModal) return;
+    switchAuthTab(mode);
+    studentAuthModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeAuthModal() {
+    if (!studentAuthModal) return;
+    studentAuthModal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function switchAuthTab(mode) {
+    if (mode === 'register') {
+      authTabRegister.className = 'py-2 rounded-xl text-sm font-bold bg-white text-orange-600 shadow-sm transition';
+      authTabLogin.className = 'py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-orange-700 transition';
+      studentRegisterForm.classList.remove('hidden');
+      studentLoginForm.classList.add('hidden');
+    } else {
+      authTabLogin.className = 'py-2 rounded-xl text-sm font-bold bg-white text-orange-600 shadow-sm transition';
+      authTabRegister.className = 'py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-orange-700 transition';
+      studentLoginForm.classList.remove('hidden');
+      studentRegisterForm.classList.add('hidden');
+    }
+  }
+
+  function compressAvatarImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const size = 200;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minDim = Math.min(img.width, img.height);
+          const sx = (img.width - minDim) / 2;
+          const sy = (img.height - minDim) / 2;
+          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (regAvatarInput) {
+    regAvatarInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        regAvatarBase64 = await compressAvatarImage(file);
+        regAvatarPreview.src = regAvatarBase64;
+        regAvatarStatus.textContent = '✅ อัปโหลดรูปโปรไฟล์เรียบร้อยแล้ว';
+        regAvatarStatus.className = 'text-[11px] text-emerald-600 font-semibold mt-1.5';
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สามารถอ่านไฟล์รูปภาพได้', confirmButtonColor: '#ea580c' });
+      }
+    });
+  }
+
+  if (btnOpenAuth) btnOpenAuth.addEventListener('click', () => openAuthModal('login'));
+  if (authCloseBtn) authCloseBtn.addEventListener('click', closeAuthModal);
+  if (authTabLogin) authTabLogin.addEventListener('click', () => switchAuthTab('login'));
+  if (authTabRegister) authTabRegister.addEventListener('click', () => switchAuthTab('register'));
+  if (gotoRegisterLink) gotoRegisterLink.addEventListener('click', () => switchAuthTab('register'));
+
+  if (btnStudentLogout) {
+    btnStudentLogout.addEventListener('click', () => {
+      window.dataStore.logoutStudent();
+      updateStudentNavbar();
+      Swal.fire({ icon: 'info', title: 'ออกจากระบบแล้ว', timer: 1200, showConfirmButton: false });
+    });
+  }
+
+  if (studentLoginForm) {
+    studentLoginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('login-identifier').value;
+      const password = document.getElementById('login-password').value;
+      const res = window.dataStore.loginStudent(identifier, password);
+      if (res.success) {
+        updateStudentNavbar();
+        closeAuthModal();
+        Swal.fire({ icon: 'success', title: `ยินดีต้อนรับ ${res.student.fullName}`, timer: 1400, showConfirmButton: false });
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: res.banned ? 'บัญชีถูกระงับสิทธิ์ (Blacklist)' : 'เข้าสู่ระบบไม่สำเร็จ',
+          text: res.message,
+          confirmButtonColor: '#ea580c'
+        });
+      }
+    });
+  }
+
+  if (studentRegisterForm) {
+    studentRegisterForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!regAvatarBase64) {
+        Swal.fire({ icon: 'warning', title: 'กรุณาอัปโหลดรูปโปรไฟล์', text: 'บังคับต้องมีรูปโปรไฟล์ในการลงทะเบียน', confirmButtonColor: '#ea580c' });
+        return;
+      }
+
+      const email = document.getElementById('reg-email').value.trim();
+      if (!window.dataStore.isValidUniversityEmail(email)) {
+        Swal.fire({ icon: 'warning', title: 'อีเมลไม่ถูกต้อง', text: 'กรุณาใช้อีเมลมหาวิทยาลัยที่ลงท้ายด้วย @pkru.ac.th เท่านั้น', confirmButtonColor: '#ea580c' });
+        return;
+      }
+
+      const pwd = document.getElementById('reg-password').value;
+      const confirmPwd = document.getElementById('reg-confirm-password').value;
+      if (pwd !== confirmPwd) {
+        Swal.fire({ icon: 'warning', title: 'รหัสผ่านไม่ตรงกัน', text: 'กรุณากรอกรหัสผ่านทั้ง 2 ช่องให้ตรงกัน', confirmButtonColor: '#ea580c' });
+        return;
+      }
+
+      const res = await window.dataStore.registerStudent({
+        profileImage: regAvatarBase64,
+        studentId: document.getElementById('reg-student-id').value,
+        fullName: document.getElementById('reg-fullname').value,
+        nickname: document.getElementById('reg-nickname').value,
+        faculty: document.getElementById('reg-faculty').value,
+        department: document.getElementById('reg-dept').value,
+        year: document.getElementById('reg-year').value,
+        phone: document.getElementById('reg-phone').value,
+        lineId: document.getElementById('reg-line').value,
+        email: email,
+        password: pwd
+      });
+
+      if (res.success) {
+        regAvatarBase64 = '';
+        studentRegisterForm.reset();
+        regAvatarPreview.src = 'images/logo.jpg';
+        updateStudentNavbar();
+        closeAuthModal();
+        Swal.fire({ icon: 'success', title: 'ลงทะเบียนสำเร็จ!', text: 'สามารถเลือกสมัครงานได้ทันที', timer: 1600, showConfirmButton: false });
+      } else {
+        Swal.fire({ icon: 'error', title: 'ลงทะเบียนไม่สำเร็จ', text: res.message, confirmButtonColor: '#ea580c' });
+      }
+    });
+  }
+
+  updateStudentNavbar();
+  window.dataStore.addChangeListener((type) => {
+    if (type === 'students') updateStudentNavbar();
+  });
 });
