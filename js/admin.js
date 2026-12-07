@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // EmailJS Config & Helper
-  const EMAILJS_SERVICE_ID = 'service_15lnjpi';
+  const EMAILJS_SERVICE_ID = 'service_24rhs8c';
   const EMAILJS_TEMPLATE_ID = 'template_lu3vq9w';
   const EMAILJS_PUBLIC_KEY = 'BA7sxKd_khoRZUQ5I';
 
@@ -350,10 +350,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function sendApprovalEmail(app, overrideReportingInfo = '') {
-    if (typeof emailjs === 'undefined' || !app) return false;
+    if (typeof emailjs === 'undefined') {
+      return { ok: false, reason: 'โหลด EmailJS SDK ไม่สำเร็จ (กรุณารีเฟรชหน้าเว็บ)' };
+    }
+    if (!app) {
+      return { ok: false, reason: 'ไม่พบข้อมูลใบสมัคร' };
+    }
     const stuAccount = app.studentId ? window.dataStore.getStudentByStudentId(app.studentId) : null;
     const toEmail = (app.email || (stuAccount && stuAccount.email) || '').trim();
-    if (!toEmail) return false;
+    if (!toEmail) {
+      return { ok: false, reason: 'ใบสมัครนี้ไม่มีอีเมลนักศึกษา' };
+    }
 
     const job = window.dataStore.getJobById(app.jobId);
     const locationText = (job && job.location) ? job.location : (app.company || '-');
@@ -368,10 +375,11 @@ document.addEventListener('DOMContentLoaded', () => {
         reporting_info: reportingText,
         tracking_code: app.trackingCode || '-'
       });
-      return true;
+      return { ok: true, toEmail };
     } catch (err) {
       console.error('EmailJS send error:', err);
-      return false;
+      const errMsg = (err && (err.text || err.message)) ? (err.text || err.message) : 'เกิดข้อผิดพลาดจาก EmailJS';
+      return { ok: false, reason: errMsg };
     }
   }
 
@@ -427,18 +435,24 @@ document.addEventListener('DOMContentLoaded', () => {
       confirmButtonColor: '#ea580c',
       didOpen: (popup) => {
         popup.querySelectorAll('.btn-quick-decide').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', async () => {
             const action = btn.getAttribute('data-action');
             const appId = btn.getAttribute('data-app-id');
             if (action === 'accept') {
               const appObj = window.dataStore.getApplicationById(appId);
               const reportText = `รายงานตัวที่ ${locationLabel}`;
-              window.dataStore.updateApplication(appId, {
+              await window.dataStore.updateApplication(appId, {
                 status: 'accepted',
                 reportingInfo: reportText
               });
-              sendApprovalEmail(appObj, reportText);
+              const mailRes = await sendApprovalEmail(appObj, reportText);
               refreshDashboardData();
+              await Swal.fire({
+                icon: mailRes.ok ? 'success' : 'warning',
+                title: mailRes.ok ? 'อนุมัติและส่งอีเมลแล้ว' : 'อนุมัติแล้ว แต่ส่งอีเมลไม่สำเร็จ',
+                text: mailRes.ok ? `ส่งแจ้งเตือนไปที่ ${mailRes.toEmail} เรียบร้อย` : `สาเหตุ: ${mailRes.reason}`,
+                confirmButtonColor: '#ea580c'
+              });
               openJobApplicantsModal(jobId);
             } else if (action === 'reject') {
               window.dataStore.updateApplication(appId, { status: 'rejected' });
@@ -899,22 +913,21 @@ document.addEventListener('DOMContentLoaded', () => {
       adminNotes
     });
 
-    let emailSent = false;
+    let mailRes = { ok: false, reason: '' };
     if (newStatus === 'accepted' && appObj) {
-      emailSent = await sendApprovalEmail(appObj, reportingInfo);
+      mailRes = await sendApprovalEmail(appObj, reportingInfo);
     }
 
     closeApplicationReviewModal();
     refreshDashboardData();
 
     Swal.fire({
-      icon: 'success',
+      icon: (newStatus === 'accepted' && !mailRes.ok) ? 'warning' : 'success',
       title: 'บันทึกผลการพิจารณาเรียบร้อยแล้ว',
       text: newStatus === 'accepted'
-        ? (emailSent ? 'อนุมัติและส่งอีเมลแจ้งเตือนให้นักศึกษาเรียบร้อยแล้ว' : 'อนุมัติรับนิสิตเข้าทำงานเรียบร้อยแล้ว')
+        ? (mailRes.ok ? `อนุมัติและส่งอีเมลแจ้งเตือนไปที่ ${mailRes.toEmail} เรียบร้อยแล้ว` : `อนุมัติแล้ว แต่ส่งอีเมลไม่สำเร็จ: ${mailRes.reason}`)
         : '',
-      timer: 1800,
-      showConfirmButton: false
+      confirmButtonColor: '#ea580c'
     });
   });
 
