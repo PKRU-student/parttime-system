@@ -320,56 +320,79 @@ class DataStore {
       } catch (e) {}
     }
 
-    // ถ้าเชื่อมต่อ Firebase อยู่แล้ว ให้ดึงข้อมูลและตั้งตัวดักฟัง Real-time
+    // ถ้าเชื่อมต่อ Supabase อยู่แล้ว ให้ดึงข้อมูลและตั้งตัวดักฟัง Real-time
     if (this.isCloudMode()) {
-      this.initFirebaseListeners();
+      this.initSupabaseListeners();
     }
   }
 
   isCloudMode() {
-    return Boolean(window.isFirebaseConnected && window.firebaseDB);
+    return Boolean(window.isSupabaseConnected && window.supabaseClient);
   }
 
-  // Real-time synchronization กับ Firebase Firestore
-  initFirebaseListeners() {
-    const db = window.firebaseDB;
-    if (!db) return;
+  async fetchTableFromSupabase(tableName, storageKey, notifyType) {
+    const sb = window.supabaseClient;
+    if (!sb) return;
+    try {
+      const { data, error } = await sb.from(tableName).select('id, data');
+      if (error) {
+        console.warn(`Supabase fetch ${tableName} error:`, error.message);
+        return;
+      }
+      const items = (data || []).map(row => ({ id: row.id, ...(row.data || {}) }));
+      localStorage.setItem(storageKey, JSON.stringify(items));
+      this.notifyChange(notifyType);
+    } catch (e) {
+      console.warn(`Supabase fetch ${tableName} exception:`, e);
+    }
+  }
 
-    // Listen to Jobs in Real-time
-    db.collection('jobs').onSnapshot((snapshot) => {
-      const jobs = [];
-      snapshot.forEach(doc => {
-        jobs.push({ id: doc.id, ...doc.data() });
+  async upsertToSupabase(tableName, id, record) {
+    const sb = window.supabaseClient;
+    if (!sb) return;
+    try {
+      const { error } = await sb.from(tableName).upsert({
+        id,
+        data: record,
+        updated_at: new Date().toISOString()
       });
-      localStorage.setItem(STORAGE_KEYS.JOBS, JSON.stringify(jobs));
-      this.notifyChange('jobs');
-    }, (err) => {
-      console.warn("Firestore Jobs listener:", err);
-    });
+      if (error) console.error(`Supabase upsert ${tableName} error:`, error.message);
+    } catch (e) {
+      console.error(`Supabase upsert ${tableName} exception:`, e);
+    }
+  }
 
-    // Listen to Applications in Real-time
-    db.collection('applications').onSnapshot((snapshot) => {
-      const apps = [];
-      snapshot.forEach(doc => {
-        apps.push({ id: doc.id, ...doc.data() });
-      });
-      localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(apps));
-      this.notifyChange('applications');
-    }, (err) => {
-      console.warn("Firestore Applications listener:", err);
-    });
+  async deleteFromSupabase(tableName, id) {
+    const sb = window.supabaseClient;
+    if (!sb) return;
+    try {
+      const { error } = await sb.from(tableName).delete().eq('id', id);
+      if (error) console.error(`Supabase delete ${tableName} error:`, error.message);
+    } catch (e) {
+      console.error(`Supabase delete ${tableName} exception:`, e);
+    }
+  }
 
-    // Listen to Students in Real-time
-    db.collection('students').onSnapshot((snapshot) => {
-      const students = [];
-      snapshot.forEach(doc => {
-        students.push({ id: doc.id, ...doc.data() });
-      });
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
-      this.notifyChange('students');
-    }, (err) => {
-      console.warn("Firestore Students listener:", err);
-    });
+  // Real-time synchronization กับ Supabase PostgreSQL
+  initSupabaseListeners() {
+    const sb = window.supabaseClient;
+    if (!sb) return;
+
+    this.fetchTableFromSupabase('jobs', STORAGE_KEYS.JOBS, 'jobs');
+    this.fetchTableFromSupabase('applications', STORAGE_KEYS.APPLICATIONS, 'applications');
+    this.fetchTableFromSupabase('students', STORAGE_KEYS.STUDENTS, 'students');
+
+    sb.channel('pkru-parttime-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, () => {
+        this.fetchTableFromSupabase('jobs', STORAGE_KEYS.JOBS, 'jobs');
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, () => {
+        this.fetchTableFromSupabase('applications', STORAGE_KEYS.APPLICATIONS, 'applications');
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, () => {
+        this.fetchTableFromSupabase('students', STORAGE_KEYS.STUDENTS, 'students');
+      })
+      .subscribe();
   }
 
   addChangeListener(fn) {
@@ -384,24 +407,23 @@ class DataStore {
     });
   }
 
-  // อัปโหลดข้อมูลตัวอย่างขึ้น Firebase Cloud ทันทีด้วยคลิกเดียว
+  // อัปโหลดข้อมูลขึ้น Supabase Cloud ทันทีด้วยคลิกเดียว
   async syncDemoDataToFirebase() {
     if (!this.isCloudMode()) {
-      return { success: false, message: 'ยังไม่ได้ระบุ Firebase Config ใน firebase-config.js' };
+      return { success: false, message: 'ยังไม่ได้ระบุ Supabase Config ใน supabase-config.js' };
     }
-    const db = window.firebaseDB;
     try {
       const jobs = this.getJobs();
       for (const job of jobs) {
-        await db.collection('jobs').doc(job.id).set(job);
+        await this.upsertToSupabase('jobs', job.id, job);
       }
       const apps = this.getApplications();
       for (const app of apps) {
-        await db.collection('applications').doc(app.id).set(app);
+        await this.upsertToSupabase('applications', app.id, app);
       }
       const students = this.getStudents();
       for (const stu of students) {
-        await db.collection('students').doc(stu.id).set(stu);
+        await this.upsertToSupabase('students', stu.id, stu);
       }
       return { success: true, count: jobs.length };
     } catch (err) {
@@ -450,11 +472,7 @@ class DataStore {
 
     // Sync to Cloud
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('jobs').doc(newId).set(newJob);
-      } catch (e) {
-        console.error("Firestore addJob error:", e);
-      }
+      await this.upsertToSupabase('jobs', newId, newJob);
     }
 
     return newJob;
@@ -469,11 +487,7 @@ class DataStore {
 
       // Sync to Cloud
       if (this.isCloudMode()) {
-        try {
-          await window.firebaseDB.collection('jobs').doc(id).set(jobs[index], { merge: true });
-        } catch (e) {
-          console.error("Firestore updateJob error:", e);
-        }
+        await this.upsertToSupabase('jobs', id, jobs[index]);
       }
 
       return jobs[index];
@@ -488,11 +502,7 @@ class DataStore {
 
     // Sync to Cloud
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('jobs').doc(id).delete();
-      } catch (e) {
-        console.error("Firestore deleteJob error:", e);
-      }
+      await this.deleteFromSupabase('jobs', id);
     }
 
     return true;
@@ -505,7 +515,7 @@ class DataStore {
       job.status = job.status === 'open' ? 'closed' : 'open';
       this.saveJobs(jobs);
       if (this.isCloudMode()) {
-        window.firebaseDB.collection('jobs').doc(id).update({ status: job.status }).catch(() => {});
+        this.upsertToSupabase('jobs', id, job);
       }
       return job.status;
     }
@@ -519,7 +529,7 @@ class DataStore {
       job.forceFull = !job.forceFull;
       this.saveJobs(jobs);
       if (this.isCloudMode()) {
-        window.firebaseDB.collection('jobs').doc(id).update({ forceFull: job.forceFull }).catch(() => {});
+        this.upsertToSupabase('jobs', id, job);
       }
       return job.forceFull;
     }
@@ -604,11 +614,7 @@ class DataStore {
 
     // Sync to Cloud
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('applications').doc(newId).set(newApp);
-      } catch (e) {
-        console.error("Firestore addApplication error:", e);
-      }
+      await this.upsertToSupabase('applications', newId, newApp);
     }
 
     return newApp;
@@ -623,11 +629,7 @@ class DataStore {
 
       // Sync to Cloud
       if (this.isCloudMode()) {
-        try {
-          await window.firebaseDB.collection('applications').doc(apps[index].id).set(apps[index], { merge: true });
-        } catch (e) {
-          console.error("Firestore updateApplication error:", e);
-        }
+        await this.upsertToSupabase('applications', apps[index].id, apps[index]);
       }
 
       return apps[index];
@@ -642,11 +644,7 @@ class DataStore {
 
     // Sync to Cloud
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('applications').doc(id).delete();
-      } catch (e) {
-        console.error("Firestore deleteApplication error:", e);
-      }
+      await this.deleteFromSupabase('applications', id);
     }
 
     return true;
@@ -869,11 +867,7 @@ class DataStore {
     localStorage.setItem(STORAGE_KEYS.STUDENT_SESSION, newId);
 
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('students').doc(newId).set(newStudent);
-      } catch (e) {
-        console.error('Firestore registerStudent error:', e);
-      }
+      await this.upsertToSupabase('students', newId, newStudent);
     }
 
     return { success: true, student: newStudent };
@@ -941,11 +935,7 @@ class DataStore {
     this.saveStudents(students);
 
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('students').doc(students[idx].id).set(students[idx], { merge: true });
-      } catch (e) {
-        console.error('Firestore banStudent error:', e);
-      }
+      await this.upsertToSupabase('students', students[idx].id, students[idx]);
     }
 
     return { success: true, student: students[idx] };
@@ -967,11 +957,7 @@ class DataStore {
     this.saveStudents(students);
 
     if (this.isCloudMode()) {
-      try {
-        await window.firebaseDB.collection('students').doc(students[idx].id).set(students[idx], { merge: true });
-      } catch (e) {
-        console.error('Firestore unbanStudent error:', e);
-      }
+      await this.upsertToSupabase('students', students[idx].id, students[idx]);
     }
 
     return true;

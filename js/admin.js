@@ -149,12 +149,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateCloudStatusBadge() {
     if (!cloudStatusBadge) return;
-    if (window.isFirebaseConnected) {
+    if (window.dataStore && window.dataStore.isCloudMode()) {
       cloudStatusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-600 flex items-center gap-1.5';
-      cloudStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span>Cloud Firestore (Online)</span>';
+      cloudStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span>Supabase Cloud (Online)</span>';
     } else {
       cloudStatusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-950/80 text-amber-300 border border-amber-600 flex items-center gap-1.5';
-      cloudStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> <span>โหมด Local (รอ Config Firebase)</span>';
+      cloudStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> <span>โหมด Local (รอ Config Supabase)</span>';
     }
   }
 
@@ -1080,18 +1080,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnSyncFirebase) {
     btnSyncFirebase.addEventListener('click', async () => {
-      if (!window.isFirebaseConnected) {
+      if (!window.dataStore.isCloudMode()) {
         Swal.fire({
           icon: 'warning',
-          title: 'ยังไม่ได้เชื่อมต่อ Firebase',
+          title: 'ยังไม่ได้เชื่อมต่อ Supabase',
           html: `
             <div class="text-left text-xs text-slate-600 space-y-2">
-              <p>กรุณานำ Firebase Configuration จาก Firebase Console มาใส่ในไฟล์:</p>
-              <div class="p-2 bg-slate-100 rounded font-mono font-bold text-orange-700">js/firebase-config.js</div>
-              <p>สามารถดูขั้นตอนอย่างละเอียดได้ในคู่มือ <b class="text-slate-800">DEPLOY_GUIDE.md</b> ครับ</p>
+              <p>กรุณาตรวจสอบค่าเชื่อมต่อในไฟล์:</p>
+              <div class="p-2 bg-slate-100 rounded font-mono font-bold text-orange-700">js/supabase-config.js</div>
             </div>
           `,
-          confirmButtonColor: '#2563eb'
+          confirmButtonColor: '#ea580c'
         });
         return;
       }
