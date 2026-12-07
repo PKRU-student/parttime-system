@@ -506,6 +506,74 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.style.overflow = '';
   }
 
+  function parseTimeRanges(workHoursStr) {
+    if (!workHoursStr) return [];
+    const ranges = [];
+    const regex = /(\d{1,2})[:.](\d{2})\s*[-–ถึง]\s*(\d{1,2})[:.](\d{2})/g;
+    let match;
+    while ((match = regex.exec(workHoursStr)) !== null) {
+      const start = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+      const end = parseInt(match[3], 10) * 60 + parseInt(match[4], 10);
+      if (end > start) ranges.push([start, end]);
+    }
+    return ranges;
+  }
+
+  function hasTimeOverlap(hoursA, hoursB) {
+    const rangesA = parseTimeRanges(hoursA);
+    const rangesB = parseTimeRanges(hoursB);
+    if (rangesA.length > 0 && rangesB.length > 0) {
+      return rangesA.some(([s1, e1]) =>
+        rangesB.some(([s2, e2]) => s1 < e2 && s2 < e1)
+      );
+    }
+    const normA = (hoursA || '').trim().toLowerCase();
+    const normB = (hoursB || '').trim().toLowerCase();
+    return Boolean(normA && normB && normA === normB);
+  }
+
+  function checkStudentApplicationConflict(targetJob, currentStudent) {
+    if (!targetJob || !currentStudent) return null;
+    const apps = window.dataStore.getApplications();
+    const stuId = (currentStudent.studentId || '').trim();
+    const stuEmail = (currentStudent.email || '').trim().toLowerCase();
+
+    const myActiveApps = apps.filter(app => {
+      if (app.status === 'rejected') return false;
+      if (app.studentAccountId && app.studentAccountId === currentStudent.id) return true;
+      if (stuId && (app.studentId || '').trim() === stuId) return true;
+      if (stuEmail && (app.email || '').trim().toLowerCase() === stuEmail) return true;
+      return false;
+    });
+
+    // 1. Check duplicate application to the same job
+    const duplicate = myActiveApps.find(app => app.jobId === targetJob.id);
+    if (duplicate) {
+      return {
+        title: 'คุณสมัครงานนี้ไปแล้ว',
+        html: `บัญชีของคุณได้ยื่นสมัครตำแหน่ง <b>${targetJob.title}</b> ไปแล้ว (รหัสติดตาม: <b>${duplicate.trackingCode}</b>)<br>ไม่สามารถสมัครงานเดิมซ้ำ 2 รอบได้ครับ`
+      };
+    }
+
+    // 2. Check date + time conflict on the same day
+    const targetDates = Array.isArray(targetJob.workDates) ? targetJob.workDates : [];
+    if (targetDates.length > 0) {
+      for (const app of myActiveApps) {
+        const otherJob = window.dataStore.getJobById(app.jobId);
+        if (!otherJob || !Array.isArray(otherJob.workDates)) continue;
+        const commonDates = targetDates.filter(d => otherJob.workDates.includes(d));
+        if (commonDates.length > 0 && hasTimeOverlap(targetJob.workHours, otherJob.workHours)) {
+          return {
+            title: 'เวลาทำงานซ้ำซ้อนกับงานที่สมัครไว้แล้ว',
+            html: `วันที่ <b>${commonDates.join(', ')}</b> เวลา <b>${targetJob.workHours || '-'}</b><br>ชนกับงาน <b>${otherJob.title}</b> (${otherJob.workHours || '-'}) ที่คุณสมัครไว้แล้วครับ`
+          };
+        }
+      }
+    }
+
+    return null;
+  }
+
   function openApplyModal(jobId) {
     const job = window.dataStore.getJobById(jobId);
     if (!job) return;
@@ -536,6 +604,17 @@ document.addEventListener('DOMContentLoaded', () => {
             <div><b>สิ้นสุดการแบนวันที่:</b> ${new Date(currentStudent.bannedUntil).toLocaleString('th-TH')}</div>
           </div>
         `,
+        confirmButtonColor: '#ea580c'
+      });
+      return;
+    }
+
+    const conflict = checkStudentApplicationConflict(job, currentStudent);
+    if (conflict) {
+      Swal.fire({
+        icon: 'warning',
+        title: conflict.title,
+        html: `<div class="text-sm text-slate-600">${conflict.html}</div>`,
         confirmButtonColor: '#ea580c'
       });
       return;
@@ -589,6 +668,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const jobId = document.getElementById('apply-job-id').value;
     const job = window.dataStore.getJobById(jobId);
+
+    const conflict = checkStudentApplicationConflict(job, currentStudent);
+    if (conflict) {
+      Swal.fire({
+        icon: 'warning',
+        title: conflict.title,
+        html: `<div class="text-sm text-slate-600">${conflict.html}</div>`,
+        confirmButtonColor: '#ea580c'
+      });
+      return;
+    }
 
     const appData = {
       jobId: jobId,
