@@ -349,16 +349,21 @@ class DataStore {
 
   async upsertToSupabase(tableName, id, record) {
     const sb = window.supabaseClient;
-    if (!sb) return;
+    if (!sb) return { ok: false, error: 'ไม่พบ Supabase Client' };
     try {
       const { error } = await sb.from(tableName).upsert({
         id,
         data: record,
         updated_at: new Date().toISOString()
       });
-      if (error) console.error(`Supabase upsert ${tableName} error:`, error.message);
+      if (error) {
+        console.error(`Supabase upsert ${tableName} error:`, error.message);
+        return { ok: false, error: error.message };
+      }
+      return { ok: true };
     } catch (e) {
       console.error(`Supabase upsert ${tableName} exception:`, e);
+      return { ok: false, error: e.message || 'เกิดข้อผิดพลาด' };
     }
   }
 
@@ -415,15 +420,18 @@ class DataStore {
     try {
       const jobs = this.getJobs();
       for (const job of jobs) {
-        await this.upsertToSupabase('jobs', job.id, job);
+        const res = await this.upsertToSupabase('jobs', job.id, job);
+        if (!res.ok) return { success: false, message: `jobs: ${res.error}` };
       }
       const apps = this.getApplications();
       for (const app of apps) {
-        await this.upsertToSupabase('applications', app.id, app);
+        const res = await this.upsertToSupabase('applications', app.id, app);
+        if (!res.ok) return { success: false, message: `applications: ${res.error}` };
       }
       const students = this.getStudents();
       for (const stu of students) {
-        await this.upsertToSupabase('students', stu.id, stu);
+        const res = await this.upsertToSupabase('students', stu.id, stu);
+        if (!res.ok) return { success: false, message: `students: ${res.error}` };
       }
       return { success: true, count: jobs.length };
     } catch (err) {
