@@ -1097,6 +1097,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   updateStudentNavbar();
   window.dataStore.addChangeListener((type) => {
-    if (type === 'students') updateStudentNavbar();
+    if (type === 'students') {
+      updateStudentNavbar();
+    } else if (type === 'jobs' || type === 'applications') {
+      loadAndRenderJobs();
+      renderCalendar();
+    }
   });
 });
