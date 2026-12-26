@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ผู้พัฒนาระบบ | นายคุณากร กรวจักร์ (โจ๊ก) - UniWork PartTime</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .dev-bg {
+      background: radial-gradient(circle at 20% 20%, rgba(249, 115, 22, 0.16), transparent 40%),
+                  radial-gradient(circle at 80% 30%, rgba(56, 189, 248, 0.14), transparent 45%),
+                  radial-gradient(circle at 50% 85%, rgba(234, 88, 12, 0.12), transparent 50%),
+                  linear-gradient(135deg, #070b14 0%, #0f172a 55%, #111827 100%);
+    }
+
+    .cyber-grid {
+      background-image:
+        linear-gradient(to right, rgba(249, 115, 22, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+    }
+
+    .circuit-lines {
+      background-image: radial-gradient(rgba(251, 146, 60, 0.25) 1.5px, transparent 1.5px);
+      background-size: 28px 28px;
+    }
+
+    @keyframes floatOne {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+      50% { transform: translate3d(14px, -22px, 0) rotate(5deg); }
+    }
+
+    @keyframes floatTwo {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(4deg); }
+      50% { transform: translate3d(-18px, -26px, 0) rotate(-6deg); }
+    }
+
+    @keyframes floatThree {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(10px, 20px, 0) scale(1.06); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.04); }
+    }
+
+    @keyframes scanLine {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(500%); }
+    }
+
+    .float-slow { animation: floatOne 7.5s ease-in-out infinite; }
+    .float-medium { animation: floatTwo 6.2s ease-in-out infinite; }
+    .float-drift { animation: floatThree 8.5s ease-in-out infinite; }
+    .pulse-glow { animation: pulseGlow 4s ease-in-out infinite; }
+    .scan-line { animation: scanLine 5.5s linear infinite; }
+
+    .hardware-pill {
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .code-watermark {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="dev-bg text-slate-100 min-h-screen flex flex-col antialiased relative overflow-x-hidden">
+
+  <!-- Computer Cyber Grid & Code Backdrop -->
+  <div class="fixed inset-0 pointer-events-none z-0">
+    <div class="absolute inset-0 cyber-grid"></div>
+    <div class="absolute inset-0 circuit-lines opacity-35"></div>
+
+    <!-- Subtle background computer code blocks -->
+    <pre class="code-watermark hidden lg:block absolute top-24 left-8 text-[11px] leading-relaxed text-cyan-400/15 select-none">
+const developer = {
+  name: "นายคุณากร กรวจักร์",
+  nickname: "โจ๊ก",
+  faculty: "คณะครุศาสตร์",
+  major: "คอมพิวเตอร์ศึกษา",
+  instagram: "@joke_kai"
+};
+function initWorkspace() {
+  return renderComputerLab();
+}
+    </pre>
+    <pre class="code-watermark hidden lg:block absolute bottom-20 right-10 text-[11px] leading-relaxed text-orange-400/15 select-none text-right">
+&lt;System status="ONLINE" /&gt;
+&lt;Hardware mode="FLOATING" /&gt;
+&lt;Stack&gt;HTML5 + Tailwind + JS + Supabase&lt;/Stack&gt;
+01001010 01001111 01001011 01000101
+    </pre>
+  </div>
+
+  <!-- Floating Computer Devices Layer -->
+  <div id="floating-hardware-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden">
+    <!-- Top Left: Laptop -->
+    <div data-depth="18" class="parallax-item absolute top-24 left-[5%] sm:left-[8%] float-slow">
+      <div class="hardware-pill px-3.5 py-2.5 rounded-2xl bg-slate-900/75 border border-cyan-400/30 flex items-center gap-2.5 text-cyan-300">
+        <i class="fa-solid fa-laptop-code text-xl sm:text-2xl"></i>
+        <span class="hidden sm:inline text-[11px] font-mono font-semibold text-cyan-100">Laptop</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Desktop Monitor -->
+    <div data-depth="24" class="parallax-item absolute top-24 right-[5%] sm:right-[9%] float-medium">
+      <div class="hardware-pill px-3.5 py-2.5 rounded-2xl bg-slate-900/75 border border-orange-400/35 flex items-center gap-2.5 text-orange-400">
+        <i class="fa-solid fa-desktop text-xl sm:text-2xl"></i>
+        <span class="hidden sm:inline text-[11px] font-mono font-semibold text-orange-100">Monitor</span>
+      </div>
+    </div>
+
+    <!-- Mid Left: Mechanical Keyboard -->
+    <div data-depth="14" class="parallax-item absolute top-[46%] left-[2%] sm:left-[5%] float-drift">
+      <div class="hardware-pill px-3.5 py-2.5 rounded-2xl bg-slate-900/75 border border-amber-400/30 flex items-center gap-2.5 text-amber-300">
+        <i class="fa-solid fa-keyboard text-xl sm:text-2xl"></i>
+        <span class="hidden md:inline text-[11px] font-mono font-semibold text-amber-100">Keyboard</span>
+      </div>
+    </div>
+
+    <!-- Mid Right: Computer Mouse -->
+    <div data-depth="20" class="parallax-item absolute top-[42%] right-[3%] sm:right-[6%] float-slow">
+      <div class="hardware-pill px-3.5 py-2.5 rounded-2xl bg-slate-900/75 border border-sky-400/30 flex items-center gap-2.5 text-sky-300">
+        <i class="fa-solid fa-computer-mouse text-xl sm:text-2xl"></i>
+        <span class="hidden md:inline text-[11px] font-mono font-semibold text-sky-100">Mouse</span>
+      </div>
+    </div>
+
+    <!-- Bottom Left: CPU / Microchip -->
+    <div data-depth="28" class="parallax-item absolute bottom-28 left-[7%] sm:left-[12%] float-medium">
+      <div class="hardware-pill px-3.5 py-2.5 rounded-2xl bg-slate-900/75 border border-emerald-400/30 flex items-center gap-2.5 text-emerald-300">
+        <i class="fa-solid fa-microchip text-xl sm:text-2xl"></i>
+        <span class="hidden sm:inline text-[11px] font-mono font-semibold text-emerald-100">CPU</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Server / RAM -->
+    <div data-depth="16" class="parallax-item absolute bottom-24 right-[6%] sm:right-[11%] float-drift">
+      <div class="hardware-pill px-3.5 py-2.5 rounded-2xl bg-slate-900/75 border border-purple-400/30 flex items-center gap-2.5 text-purple-300">
+        <i class="fa-solid fa-memory text-xl sm:text-2xl"></i>
+        <span class="hidden sm:inline text-[11px] font-mono font-semibold text-purple-100">RAM / Hardware</span>
+      </div>
+    </div>
+
+    <!-- Extra Floating Terminal & Headset -->
+    <div data-depth="22" class="parallax-item hidden md:block absolute top-[18%] left-[38%] float-drift">
+      <div class="hardware-pill px-3 py-2 rounded-xl bg-slate-900/70 border border-orange-500/25 flex items-center gap-2 text-orange-300">
+        <i class="fa-solid fa-terminal text-sm"></i>
+        <span class="text-[10px] font-mono">&lt;/&gt;</span>
+      </div>
+    </div>
+
+    <div data-depth="15" class="parallax-item hidden md:block absolute bottom-14 left-[44%] float-slow">
+      <div class="hardware-pill px-3 py-2 rounded-xl bg-slate-900/70 border border-cyan-500/25 flex items-center gap-2 text-cyan-300">
+        <i class="fa-solid fa-headphones text-base"></i>
+        <span class="text-[10px] font-mono">Headset</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <a href="index.html" class="flex items-center gap-3 group">
+          <img src="images/logo.jpg" alt="โลโก้ระบบ" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-orange-500 shadow-sm group-hover:scale-105 transition-transform bg-white">
+          <div>
+            <div class="font-bold text-base sm:text-lg tracking-tight text-white flex items-center gap-1.5">
+              UniWork<span class="text-orange-400">PartTime</span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block">หน้าแนะนำผู้พัฒนาระบบ</p>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-2.5">
+          <a href="index.html" class="px-4 py-2 rounded-xl text-sm font-semibold bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/25 transition flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>กลับหน้าหลัก</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Showcase Content -->
+  <main class="relative z-20 flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full flex items-center">
+    <div class="w-full rounded-3xl bg-slate-900/75 backdrop-blur-xl border border-slate-700/70 shadow-2xl overflow-hidden">
+      <!-- Top Computer Window Bar -->
+      <div class="px-5 py-3 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+          <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+          <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+          <span class="ml-3 text-xs font-mono text-slate-400">developer_profile.tsx — Computer Education</span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>SYSTEM ACTIVE</span>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <!-- Left: Cutout Computer-Themed Portrait + Floating Mini Hardware -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="relative w-full max-w-[340px] mx-auto">
+            <!-- Outer Glow Ring -->
+            <div class="absolute -inset-3 rounded-[2rem] bg-gradient-to-tr from-orange-500/40 via-amber-400/20 to-cyan-500/35 blur-xl pulse-glow"></div>
+
+            <!-- Portrait Computer Frame -->
+            <div class="relative rounded-[1.75rem] overflow-hidden border-2 border-orange-400/50 bg-slate-950 shadow-2xl aspect-[3/4]">
+              <img
+                src="images/developer.jpg"
+                alt="นายคุณากร กรวจักร์ (โจ๊ก)"
+                class="w-full h-full object-cover object-top"
+              >
+              <!-- Subtle HUD scanline -->
+              <div class="pointer-events-none absolute inset-x-0 h-16 bg-gradient-to-b from-transparent via-cyan-400/10 to-transparent scan-line"></div>
+
+              <!-- Corner Tech Brackets -->
+              <div class="pointer-events-none absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-cyan-400 rounded-tl-md"></div>
+              <div class="pointer-events-none absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-orange-400 rounded-tr-md"></div>
+              <div class="pointer-events-none absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-orange-400 rounded-bl-md"></div>
+              <div class="pointer-events-none absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-cyan-400 rounded-br-md"></div>
+            </div>
+
+            <!-- Floating Computer Devices around Portrait -->
+            <div class="absolute -top-4 -left-4 float-slow z-20">
+              <div class="hardware-pill px-3 py-2 rounded-2xl bg-slate-900/90 border border-cyan-400/40 text-cyan-300 flex items-center gap-1.5 text-xs font-mono font-bold shadow-lg">
+                <i class="fa-solid fa-laptop-code"></i>
+                <span>PC</span>
+              </div>
+            </div>
+            <div class="absolute top-10 -right-5 float-medium z-20">
+              <div class="hardware-pill w-11 h-11 rounded-2xl bg-slate-900/90 border border-orange-400/45 text-orange-400 flex items-center justify-center text-lg shadow-lg" title="CPU">
+                <i class="fa-solid fa-microchip"></i>
+              </div>
+            </div>
+            <div class="absolute bottom-14 -left-5 float-drift z-20">
+              <div class="hardware-pill w-11 h-11 rounded-2xl bg-slate-900/90 border border-amber-400/45 text-amber-300 flex items-center justify-center text-lg shadow-lg" title="Keyboard">
+                <i class="fa-solid fa-keyboard"></i>
+              </div>
+            </div>
+            <div class="absolute -bottom-3 -right-3 float-slow z-20">
+              <div class="hardware-pill px-3 py-2 rounded-2xl bg-slate-900/90 border border-sky-400/40 text-sky-300 flex items-center gap-1.5 text-xs font-mono font-bold shadow-lg">
+                <i class="fa-solid fa-computer-mouse"></i>
+                <span>&lt;/&gt;</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Developer Information -->
+        <div class="lg:col-span-7 space-y-6">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-400/35 text-orange-300 text-xs font-semibold mb-3">
+              <i class="fa-solid fa-code"></i>
+              <span>Developer &amp; System Creator</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
+              นายคุณากร กรวจักร์
+            </h1>
+            <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-bold">
+                <i class="fa-solid fa-face-smile text-amber-400"></i>
+                ชื่อเล่น: โจ๊ก
+              </span>
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-sm font-semibold font-mono">
+                <i class="fa-solid fa-laptop text-cyan-400"></i>
+                Computer Education
+              </span>
+            </div>
+          </div>
+
+          <!-- Academic Info Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-orange-500/40 transition">
+              <div class="text-xs text-slate-400 flex items-center gap-2 mb-1">
+                <i class="fa-solid fa-graduation-cap text-orange-400"></i>
+                <span>คณะที่สังกัด</span>
+              </div>
+              <div class="text-base sm:text-lg font-bold text-white">คณะครุศาสตร์</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 hover:border-cyan-500/40 transition">
+              <div class="text-xs text-slate-400 flex items-center gap-2 mb-1">
+                <i class="fa-solid fa-computer text-cyan-400"></i>
+                <span>สาขาวิชา</span>
+              </div>
+              <div class="text-base sm:text-lg font-bold text-white">สาขาคอมพิวเตอร์ศึกษา</div>
+            </div>
+          </div>
+
+          <!-- Terminal Code Card -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 font-mono text-xs sm:text-sm overflow-x-auto">
+            <div class="text-slate-500 mb-2 flex items-center justify-between">
+              <span>// ข้อมูลผู้พัฒนาระบบ UniWork PartTime</span>
+              <span class="text-emerald-400">● ready</span>
+            </div>
+            <div class="space-y-1 leading-relaxed">
+              <div><span class="text-purple-400">const</span> <span class="text-cyan-300">developer</span> <span class="text-slate-400">=</span> <span class="text-amber-300">{</span></div>
+              <div class="pl-4"><span class="text-slate-400">name:</span> <span class="text-emerald-300">"นายคุณากร กรวจักร์"</span>,</div>
+              <div class="pl-4"><span class="text-slate-400">nickname:</span> <span class="text-emerald-300">"โจ๊ก"</span>,</div>
+              <div class="pl-4"><span class="text-slate-400">faculty:</span> <span class="text-emerald-300">"คณะครุศาสตร์"</span>,</div>
+              <div class="pl-4"><span class="text-slate-400">major:</span> <span class="text-emerald-300">"สาขาคอมพิวเตอร์ศึกษา"</span>,</div>
+              <div class="pl-4"><span class="text-slate-400">ig:</span> <span class="text-orange-300">"joke_kai"</span></div>
+              <div><span class="text-amber-300">};</span></div>
+            </div>
+          </div>
+
+          <!-- Instagram & Actions -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="https://www.instagram.com/joke_kai/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-500 to-orange-500 hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-rose-500/25 transition flex items-center gap-2.5"
+            >
+              <i class="fa-brands fa-instagram text-lg"></i>
+              <span>IG: joke_kai</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-80"></i>
+            </a>
+
+            <button
+              type="button"
+              id="btn-copy-ig"
+              class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition flex items-center gap-2"
+            >
+              <i class="fa-regular fa-copy"></i>
+              <span id="copy-ig-label">คัดลอก IG</span>
+            </button>
+
+            <a
+              href="index.html"
+              class="px-4 py-3 rounded-2xl bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/40 text-orange-200 font-semibold text-sm transition flex items-center gap-2 ml-auto"
+            >
+              <i class="fa-solid fa-briefcase"></i>
+              <span>เข้าสู่ระบบหางาน</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-20 border-t border-slate-800/80 bg-slate-950/70 py-5 text-center text-xs text-slate-400">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>พัฒนาโดย <strong class="text-slate-200">นายคุณากร กรวจักร์ (โจ๊ก)</strong> • คณะครุศาสตร์ สาขาคอมพิวเตอร์ศึกษา</span>
+      <a href="index.html" class="text-orange-400 hover:text-orange-300 font-semibold transition">
+        กลับหน้าศูนย์ประสานงานนักศึกษานอกเวลาเรียน &rarr;
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    // Subtle mouse parallax for floating computer peripherals
+    document.addEventListener('mousemove', (e) => {
+      const items = document.querySelectorAll('.parallax-item');
+      const cx = (e.clientX / window.innerWidth) - 0.5;
+      const cy = (e.clientY / window.innerHeight) - 0.5;
+      items.forEach((el) => {
+        const depth = parseFloat(el.dataset.depth || '16');
+        el.style.marginLeft = `${cx * depth}px`;
+        el.style.marginTop = `${cy * depth}px`;
+      });
+    });
+
+    // Copy IG handle helper
+    const copyBtn = document.getElementById('btn-copy-ig');
+    const copyLabel = document.getElementById('copy-ig-label');
+    if (copyBtn && copyLabel) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText('joke_kai');
+          copyLabel.textContent = 'คัดลอก joke_kai แล้ว!';
+          setTimeout(() => { copyLabel.textContent = 'คัดลอก IG'; }, 1800);
+        } catch (err) {
+          copyLabel.textContent = 'IG: joke_kai';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
