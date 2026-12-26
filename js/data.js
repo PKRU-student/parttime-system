@@ -916,6 +916,125 @@ class DataStore {
     localStorage.removeItem(STORAGE_KEYS.STUDENT_SESSION);
   }
 
+  getStudentApplications(student) {
+    if (!student) return [];
+    const apps = this.getApplications();
+    const stuId = (student.studentId || '').trim();
+    const stuEmail = (student.email || '').trim().toLowerCase();
+
+    return apps
+      .filter(app => {
+        if (app.studentAccountId && app.studentAccountId === student.id) return true;
+        if (stuId && (app.studentId || '').trim() === stuId) return true;
+        if (stuEmail && (app.email || '').trim().toLowerCase() === stuEmail) return true;
+        return false;
+      })
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  async updateStudentProfile(studentDocId, updates) {
+    const students = this.getStudents();
+    const idx = students.findIndex(s => s.id === studentDocId);
+    if (idx === -1) {
+      return { success: false, message: 'ไม่พบบัญชีนักศึกษา' };
+    }
+
+    const current = students[idx];
+    const newFullName = (updates.fullName ?? current.fullName ?? '').trim();
+    const newStudentId = (updates.studentId ?? current.studentId ?? '').trim();
+    const newPhone = (updates.phone ?? current.phone ?? '').trim();
+    const newProfileImage = updates.profileImage || current.profileImage;
+
+    if (!newFullName) {
+      return { success: false, message: 'กรุณากรอกชื่อ - นามสกุล' };
+    }
+    if (!newStudentId) {
+      return { success: false, message: 'กรุณากรอกรหัสนักศึกษา' };
+    }
+    if (!/^[0-9]{9,10}$/.test(newPhone)) {
+      return { success: false, message: 'กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง (ตัวเลข 9-10 หลัก)' };
+    }
+    if (!newProfileImage) {
+      return { success: false, message: 'กรุณาเลือกรูปโปรไฟล์' };
+    }
+
+    const duplicateStudentId = students.some(
+      s => s.id !== studentDocId && (s.studentId || '').trim() === newStudentId
+    );
+    if (duplicateStudentId) {
+      return { success: false, message: 'รหัสนักศึกษานี้ถูกใช้งานโดยบัญชีอื่นแล้ว' };
+    }
+
+    const oldStudentId = (current.studentId || '').trim();
+    const stuEmail = (current.email || '').trim().toLowerCase();
+
+    const updatedStudent = {
+      ...current,
+      fullName: newFullName,
+      studentId: newStudentId,
+      phone: newPhone,
+      profileImage: newProfileImage,
+      nickname: (updates.nickname ?? current.nickname ?? '').trim(),
+      faculty: (updates.faculty ?? current.faculty ?? '').trim(),
+      department: (updates.department ?? current.department ?? '').trim(),
+      year: updates.year ?? current.year ?? 'ปี 1',
+      lineId: (updates.lineId ?? current.lineId ?? '').trim(),
+      updatedAt: new Date().toISOString()
+    };
+
+    students[idx] = updatedStudent;
+    this.saveStudents(students);
+
+    if (this.isCloudMode()) {
+      const stuSync = await this.upsertToSupabase('students', updatedStudent.id, updatedStudent);
+      if (!stuSync.ok) {
+        students[idx] = current;
+        this.saveStudents(students);
+        return { success: false, message: `ไม่สามารถบันทึกโปรไฟล์ลง Cloud ได้: ${stuSync.error}` };
+      }
+    }
+
+    // Sync updated profile info onto existing applications of this student
+    const apps = this.getApplications();
+    const modifiedApps = [];
+    const updatedApps = apps.map(app => {
+      const belongsToStudent =
+        (app.studentAccountId && app.studentAccountId === studentDocId) ||
+        (oldStudentId && (app.studentId || '').trim() === oldStudentId) ||
+        (stuEmail && (app.email || '').trim().toLowerCase() === stuEmail);
+
+      if (!belongsToStudent) return app;
+
+      const nextApp = {
+        ...app,
+        studentAccountId: studentDocId,
+        studentId: updatedStudent.studentId,
+        applicantName: updatedStudent.fullName,
+        nickname: updatedStudent.nickname,
+        faculty: updatedStudent.faculty,
+        department: updatedStudent.department,
+        year: updatedStudent.year,
+        phone: updatedStudent.phone,
+        lineId: updatedStudent.lineId,
+        profileImage: updatedStudent.profileImage,
+        updatedAt: new Date().toISOString()
+      };
+      modifiedApps.push(nextApp);
+      return nextApp;
+    });
+
+    if (modifiedApps.length > 0) {
+      this.saveApplications(updatedApps);
+      if (this.isCloudMode()) {
+        for (const modApp of modifiedApps) {
+          await this.upsertToSupabase('applications', modApp.id, modApp);
+        }
+      }
+    }
+
+    return { success: true, student: updatedStudent };
+  }
+
   async banStudent(studentDocId, durationValue, durationUnit, reason) {
     const students = this.getStudents();
     const idx = students.findIndex(s => s.id === studentDocId || s.studentId === studentDocId);

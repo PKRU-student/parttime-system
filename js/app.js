@@ -1095,13 +1095,375 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ================= STUDENT PROFILE & WORK HISTORY =================
+  const btnOpenProfile = document.getElementById('btn-open-profile');
+  const studentProfileModal = document.getElementById('student-profile-modal');
+  const profileCloseBtn = document.getElementById('profile-close-btn');
+  const profileCancelBtn = document.getElementById('profile-cancel-btn');
+  const profileTabInfo = document.getElementById('profile-tab-info');
+  const profileTabHistory = document.getElementById('profile-tab-history');
+  const studentProfileForm = document.getElementById('student-profile-form');
+  const profilePaneHistory = document.getElementById('profile-pane-history');
+
+  const profileHeaderAvatar = document.getElementById('profile-header-avatar');
+  const profileHeaderName = document.getElementById('profile-header-name');
+  const profileHeaderStudentId = document.getElementById('profile-header-student-id');
+  const profileHeaderMeta = document.getElementById('profile-header-meta');
+  const profileHeaderStatus = document.getElementById('profile-header-status');
+  const profileHistoryBadge = document.getElementById('profile-history-badge');
+
+  const editAvatarPreview = document.getElementById('edit-avatar-preview');
+  const editAvatarInput = document.getElementById('edit-avatar-input');
+  const editAvatarStatus = document.getElementById('edit-avatar-status');
+  const btnSaveProfile = document.getElementById('btn-save-profile');
+
+  const historyStatAccepted = document.getElementById('history-stat-accepted');
+  const historyStatPending = document.getElementById('history-stat-pending');
+  const historyStatTotal = document.getElementById('history-stat-total');
+  const profileHistoryList = document.getElementById('profile-history-list');
+
+  let editAvatarBase64 = '';
+  let activeHistoryFilter = 'all';
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatThaiDateShort(dateStr) {
+    const parts = String(dateStr || '').split('-');
+    if (parts.length !== 3) return dateStr;
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d) || !months[m]) return dateStr;
+    return `${d} ${months[m]} ${y + 543}`;
+  }
+
+  function getLocalDateKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function switchProfileTab(tab = 'info') {
+    if (!profileTabInfo || !profileTabHistory) return;
+    if (tab === 'history') {
+      profileTabHistory.className = 'py-2 rounded-xl text-sm font-bold bg-white text-orange-600 shadow-sm transition flex items-center justify-center gap-2';
+      profileTabInfo.className = 'py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-orange-700 transition flex items-center justify-center gap-2';
+      if (profilePaneHistory) profilePaneHistory.classList.remove('hidden');
+      if (studentProfileForm) studentProfileForm.classList.add('hidden');
+      renderProfileWorkHistory();
+    } else {
+      profileTabInfo.className = 'py-2 rounded-xl text-sm font-bold bg-white text-orange-600 shadow-sm transition flex items-center justify-center gap-2';
+      profileTabHistory.className = 'py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-orange-700 transition flex items-center justify-center gap-2';
+      if (studentProfileForm) studentProfileForm.classList.remove('hidden');
+      if (profilePaneHistory) profilePaneHistory.classList.add('hidden');
+    }
+  }
+
+  function populateProfileModal(stu) {
+    if (!stu) return;
+    const avatarSrc = stu.profileImage || 'images/logo.jpg';
+    const isBanned = window.dataStore.isStudentBanned(stu);
+
+    if (profileHeaderAvatar) profileHeaderAvatar.src = avatarSrc;
+    if (profileHeaderName) profileHeaderName.textContent = stu.fullName || 'นักศึกษา';
+    if (profileHeaderStudentId) profileHeaderStudentId.textContent = `รหัสนักศึกษา: ${stu.studentId || '-'}`;
+    if (profileHeaderMeta) {
+      const parts = [stu.faculty, stu.department, stu.year, stu.email].filter(Boolean);
+      profileHeaderMeta.textContent = parts.join(' • ') || '-';
+    }
+    if (profileHeaderStatus) {
+      profileHeaderStatus.innerHTML = isBanned
+        ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300"><i class="fa-solid fa-ban"></i> บัญชีถูกระงับสิทธิ์</span>`
+        : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-300"><i class="fa-solid fa-circle-check"></i> บัญชีใช้งานได้ปกติ</span>`;
+    }
+
+    editAvatarBase64 = stu.profileImage || '';
+    if (editAvatarPreview) editAvatarPreview.src = avatarSrc;
+    if (editAvatarInput) editAvatarInput.value = '';
+    if (editAvatarStatus) {
+      editAvatarStatus.textContent = 'รองรับไฟล์รูปภาพ .jpg, .png (ระบบจะย่อขนาดอัตโนมัติ)';
+      editAvatarStatus.className = 'text-[11px] text-slate-500 mt-1.5';
+    }
+
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val || '';
+    };
+    setVal('edit-fullname', stu.fullName);
+    setVal('edit-student-id', stu.studentId);
+    setVal('edit-phone', stu.phone);
+    setVal('edit-nickname', stu.nickname);
+    setVal('edit-faculty', stu.faculty);
+    setVal('edit-dept', stu.department);
+    setVal('edit-year', stu.year || 'ปี 1');
+    setVal('edit-line', stu.lineId);
+    setVal('edit-email', stu.email);
+  }
+
+  function renderProfileWorkHistory() {
+    const stu = window.dataStore.getCurrentStudent();
+    if (!stu || !profileHistoryList) return;
+
+    const allApps = window.dataStore.getStudentApplications(stu);
+    const acceptedApps = allApps.filter(a => a.status === 'accepted');
+    const pendingApps = allApps.filter(a => a.status === 'pending');
+
+    if (profileHistoryBadge) profileHistoryBadge.textContent = allApps.length;
+    if (historyStatAccepted) historyStatAccepted.textContent = acceptedApps.length;
+    if (historyStatPending) historyStatPending.textContent = pendingApps.length;
+    if (historyStatTotal) historyStatTotal.textContent = allApps.length;
+
+    const filtered = activeHistoryFilter === 'all'
+      ? allApps
+      : allApps.filter(a => a.status === activeHistoryFilter);
+
+    profileHistoryList.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const emptyMsg = allApps.length === 0
+        ? 'คุณยังไม่มีประวัติการสมัครหรือการทำงานในระบบ'
+        : 'ไม่พบประวัติการทำงานในสถานะที่เลือก';
+      profileHistoryList.innerHTML = `
+        <div class="py-10 px-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+          <div class="w-12 h-12 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center mx-auto mb-3 text-lg">
+            <i class="fa-solid fa-briefcase"></i>
+          </div>
+          <div class="font-bold text-slate-700 text-sm">${escapeHtml(emptyMsg)}</div>
+          <p class="text-xs text-slate-500 mt-1">สามารถเลือกดูตำแหน่งงานที่เปิดรับและกดสมัครได้จากหน้าหลัก</p>
+          ${allApps.length === 0 ? `<button type="button" id="btn-history-browse-jobs" class="mt-4 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition">ไปดูตำแหน่งงาน</button>` : ''}
+        </div>
+      `;
+      const browseBtn = document.getElementById('btn-history-browse-jobs');
+      if (browseBtn) browseBtn.addEventListener('click', closeProfileModal);
+      return;
+    }
+
+    const todayKey = getLocalDateKey();
+
+    filtered.forEach(app => {
+      const job = window.dataStore.getJobById(app.jobId);
+      const locationText = (job && job.location) ? job.location : (app.company || '-');
+      const wageText = (job && (job.wageText || job.wageAmount))
+        ? (job.wageText || `${job.wageAmount} บาท`)
+        : '-';
+      const jobNature = (job && (job.jobNature || job.description)) || '';
+      const workHours = (job && job.workHours) ? job.workHours : '';
+      const workDates = (job && Array.isArray(job.workDates)) ? job.workDates : [];
+
+      const statusBadgeCls = window.dataStore.getStatusBadgeClass(app.status);
+      const statusLabel = window.dataStore.getStatusLabel(app.status);
+
+      let workProgressBadge = '';
+      if (app.status === 'accepted' && workDates.length > 0) {
+        const sortedDates = [...workDates].sort();
+        const latestDate = sortedDates[sortedDates.length - 1];
+        if (latestDate < todayKey) {
+          workProgressBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">ปฏิบัติงานแล้ว</span>`;
+        } else {
+          workProgressBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200">มีกำหนดปฏิบัติงาน</span>`;
+        }
+      }
+
+      const datesHtml = workDates.length > 0
+        ? workDates.map(d => `<span class="px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-medium">${escapeHtml(formatThaiDateShort(d))}</span>`).join(' ')
+        : `<span class="text-slate-400 text-[11px]">ยืดหยุ่นตามตารางเรียน</span>`;
+
+      const card = document.createElement('div');
+      card.className = 'p-4 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-3';
+      card.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-[11px] font-mono font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-100">${escapeHtml(app.trackingCode || '-')}</span>
+              ${workProgressBadge}
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(app.jobTitle || (job ? job.title : '-'))}</h4>
+            <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${escapeHtml(locationText)}</span>
+              ${wageText !== '-' ? `<span class="text-orange-700 font-semibold"><i class="fa-solid fa-coins text-amber-500 mr-1"></i>${escapeHtml(wageText)}</span>` : ''}
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold shrink-0 self-start ${statusBadgeCls}">
+            ${escapeHtml(statusLabel)}
+          </span>
+        </div>
+
+        ${jobNature ? `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+            <div class="font-bold text-slate-700 mb-0.5"><i class="fa-solid fa-clipboard-list text-orange-500 mr-1"></i>รายละเอียด / หน้าที่ที่ปฏิบัติ:</div>
+            <p class="text-slate-600 leading-relaxed">${escapeHtml(jobNature)}</p>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div>
+            <div class="text-slate-500 font-semibold mb-1"><i class="fa-solid fa-calendar-days text-orange-500 mr-1"></i>วันที่ปฏิบัติงาน:</div>
+            <div class="flex flex-wrap gap-1">${datesHtml}</div>
+          </div>
+          <div>
+            <div class="text-slate-500 font-semibold mb-1"><i class="fa-solid fa-clock text-amber-500 mr-1"></i>ช่วงเวลาปฏิบัติงาน:</div>
+            <div class="text-slate-700">${escapeHtml(workHours || 'ตามตารางงานที่กำหนด')}</div>
+          </div>
+        </div>
+
+        ${app.status === 'accepted' && app.reportingInfo ? `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <span class="font-bold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>จุดรายงานตัว / หมายเหตุเริ่มงาน:</span>
+            <span>${escapeHtml(app.reportingInfo)}</span>
+          </div>
+        ` : ''}
+
+        <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100">
+          <span>วันที่ยื่นสมัคร: ${app.createdAt ? new Date(app.createdAt).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'}</span>
+          <span>รหัสผู้สมัครในใบสมัคร: ${escapeHtml(app.studentId || '-')}</span>
+        </div>
+      `;
+
+      profileHistoryList.appendChild(card);
+    });
+  }
+
+  function openProfileModal(defaultTab = 'info') {
+    const stu = window.dataStore.getCurrentStudent();
+    if (!stu) {
+      openAuthModal('login');
+      return;
+    }
+    if (!studentProfileModal) return;
+
+    populateProfileModal(stu);
+    renderProfileWorkHistory();
+    switchProfileTab(defaultTab);
+    studentProfileModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeProfileModal() {
+    if (!studentProfileModal) return;
+    studentProfileModal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  if (btnOpenProfile) btnOpenProfile.addEventListener('click', () => openProfileModal('info'));
+  if (profileCloseBtn) profileCloseBtn.addEventListener('click', closeProfileModal);
+  if (profileCancelBtn) profileCancelBtn.addEventListener('click', closeProfileModal);
+  if (studentProfileModal) {
+    studentProfileModal.addEventListener('click', (e) => {
+      if (e.target === studentProfileModal) closeProfileModal();
+    });
+  }
+  if (profileTabInfo) profileTabInfo.addEventListener('click', () => switchProfileTab('info'));
+  if (profileTabHistory) profileTabHistory.addEventListener('click', () => switchProfileTab('history'));
+
+  document.querySelectorAll('.history-filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.history-filter-pill').forEach(p => {
+        p.classList.remove('bg-orange-600', 'text-white', 'font-bold');
+        p.classList.add('bg-slate-100', 'text-slate-600', 'font-semibold');
+      });
+      pill.classList.remove('bg-slate-100', 'text-slate-600', 'font-semibold');
+      pill.classList.add('bg-orange-600', 'text-white', 'font-bold');
+      activeHistoryFilter = pill.dataset.historyFilter || 'all';
+      renderProfileWorkHistory();
+    });
+  });
+
+  if (editAvatarInput) {
+    editAvatarInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        editAvatarBase64 = await compressAvatarImage(file);
+        if (editAvatarPreview) editAvatarPreview.src = editAvatarBase64;
+        if (editAvatarStatus) {
+          editAvatarStatus.textContent = '✅ เลือกรูปภาพใหม่เรียบร้อย กด "บันทึกการแก้ไขโปรไฟล์" เพื่อยืนยัน';
+          editAvatarStatus.className = 'text-[11px] text-emerald-600 font-semibold mt-1.5';
+        }
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ไม่สามารถอ่านไฟล์รูปภาพได้', confirmButtonColor: '#ea580c' });
+      }
+    });
+  }
+
+  if (studentProfileForm) {
+    studentProfileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentStudent = window.dataStore.getCurrentStudent();
+      if (!currentStudent) {
+        closeProfileModal();
+        openAuthModal('login');
+        return;
+      }
+
+      if (btnSaveProfile) {
+        btnSaveProfile.disabled = true;
+        btnSaveProfile.classList.add('opacity-70', 'cursor-not-allowed');
+      }
+
+      try {
+        const res = await window.dataStore.updateStudentProfile(currentStudent.id, {
+          fullName: document.getElementById('edit-fullname')?.value,
+          studentId: document.getElementById('edit-student-id')?.value,
+          phone: document.getElementById('edit-phone')?.value,
+          nickname: document.getElementById('edit-nickname')?.value,
+          faculty: document.getElementById('edit-faculty')?.value,
+          department: document.getElementById('edit-dept')?.value,
+          year: document.getElementById('edit-year')?.value,
+          lineId: document.getElementById('edit-line')?.value,
+          profileImage: editAvatarBase64 || currentStudent.profileImage
+        });
+
+        if (res.success) {
+          updateStudentNavbar();
+          populateProfileModal(res.student);
+          renderProfileWorkHistory();
+          Swal.fire({
+            icon: 'success',
+            title: 'บันทึกโปรไฟล์เรียบร้อยแล้ว!',
+            timer: 1400,
+            showConfirmButton: false
+          });
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'ไม่สามารถบันทึกโปรไฟล์ได้',
+            text: res.message,
+            confirmButtonColor: '#ea580c'
+          });
+        }
+      } finally {
+        if (btnSaveProfile) {
+          btnSaveProfile.disabled = false;
+          btnSaveProfile.classList.remove('opacity-70', 'cursor-not-allowed');
+        }
+      }
+    });
+  }
+
   updateStudentNavbar();
   window.dataStore.addChangeListener((type) => {
     if (type === 'students') {
       updateStudentNavbar();
+      if (studentProfileModal && !studentProfileModal.classList.contains('hidden')) {
+        const stu = window.dataStore.getCurrentStudent();
+        if (stu) populateProfileModal(stu);
+      }
     } else if (type === 'jobs' || type === 'applications') {
       loadAndRenderJobs();
       renderCalendar();
+      if (studentProfileModal && !studentProfileModal.classList.contains('hidden')) {
+        renderProfileWorkHistory();
+      }
     }
   });
 });
